@@ -28,6 +28,7 @@ dependencies = [
     "flaml==2.7.0",
     "confopt==2.0.1",
     "optunahub==0.5.0",
+    "random-forest-mc==1.6.0",
 ]
 
 [dependency-groups]

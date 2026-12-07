@@ -444,6 +444,7 @@ class TestRegistry:
         "resnet": ("resnet_objective", {}),
         "mlp": ("mlp_objective", {"device": "cpu", "n_threads": 1, "n_jobs": 4}),
         "resnet_cpu": ("resnet_objective", {"device": "cpu", "n_threads": 1, "n_jobs": 4}),
+        "rfmc": ("rfmc_objective", {}),
     }
 
     @staticmethod
@@ -577,3 +578,80 @@ class TestCpuTorchKeys:
                                   if model_name == "mlp" else
                                   {"n_blocks", "d_main", "d_hidden", "dropout_first",
                                    "dropout_second", "lr", "weight_decay"})
+
+
+class TestRFMC:
+    """random-forest-mc: the C++ engine, the private fit, column order and the key."""
+
+    @staticmethod
+    def _data(n=240, k=3):
+        rng = np.random.default_rng(0)
+        X = pd.DataFrame({"a": rng.normal(size=n), "b": rng.normal(size=n),
+                          "c": rng.choice(list("xyz"), size=n)})
+        score = X.a + (X.c == "x") + 0.5 * rng.normal(size=n)
+        y = np.digitize(score, np.quantile(score, np.linspace(0, 1, k + 1)[1:-1]))
+        return X, y
+
+    @staticmethod
+    def _model(**kw):
+        from benchmark.models.wrappers import RFMCWrapper
+        return RFMCWrapper(**{"n_trees": 30, "n_train_frac": 0.5, "batch_val_pclass": 10,
+                              "max_depth": 6, "class_priors": "train", **kw})
+
+    def test_cpp_engine_is_built(self):
+        from random_forest_mc import cpp_model
+        assert cpp_model.CPP_AVAILABLE
+
+    @pytest.mark.parametrize("kw", [{}, {"soft_voting": True, "weighted_trees": True, "leaf_alpha": 1.0}])
+    def test_private_fit_matches_the_package_fit(self, kw):
+        X, y = self._data()
+        model = self._model(**kw).fit(X, y)
+        forest = model._forest(X.shape[1])
+        forest.fit(X.assign(**{model._TARGET: y}))
+        public = np.array([[row[str(c)] for c in model.classes_] for row in forest.predict_proba(X)])
+        assert np.array_equal(model.predict_proba(X), np.clip(public, 0, 1))
+
+    def test_repeats_across_fits_threads_and_loky_workers(self):
+        from joblib import Parallel, delayed
+        X, y = self._data()
+        p1 = self._model().fit(X, y).predict_proba(X)
+        assert np.array_equal(p1, self._model().fit(X, y).predict_proba(X))
+        assert np.array_equal(p1, self._model(n_threads=3).fit(X, y).predict_proba(X))
+        fit = delayed(lambda m: m.fit(X, y).predict_proba(X))
+        for p in Parallel(n_jobs=2, backend="loky")(fit(self._model()) for _ in range(2)):
+            assert np.array_equal(p1, p)
+
+    def test_clone_keeps_every_parameter(self):
+        from sklearn.base import clone
+        model = self._model(soft_voting=True, max_feature="sqrt", n_threads=3)
+        assert clone(model).get_params() == model.get_params()
+
+    def test_column_k_is_class_k(self):
+        # The package sorts classes as strings ("10" before "2"); a class is placed exactly by "a".
+        n = 12 * 30
+        rng = np.random.default_rng(0)
+        y = np.repeat(np.arange(12), 30)
+        X = pd.DataFrame({"a": y + 0.1 * rng.normal(size=n), "b": rng.normal(size=n)})
+        proba = self._model(n_trees=50, max_depth=10, soft_voting=True).fit(X, y).predict_proba(X)
+        assert proba.shape == (n, 12)
+        assert (proba.argmax(axis=1) == y).mean() > 0.9
+
+    @pytest.mark.parametrize("switch", ["soft_voting", "weighted_trees"])
+    def test_voting_switches_reach_the_forest(self, switch):
+        X, y = self._data()
+        off = self._model().fit(X, y).predict_proba(X)
+        assert not np.array_equal(off, self._model(**{switch: True}).fit(X, y).predict_proba(X))
+
+    def test_rows_are_probabilities(self):
+        X, y = self._data()
+        proba = self._model(soft_voting=True).fit(X, y).predict_proba(X)
+        assert proba.min() >= 0 and proba.max() <= 1 and np.allclose(proba.sum(1), 1)
+
+    def test_runs_end_to_end(self, monkeypatch):
+        from dataclasses import replace
+        from benchmark.models import registry
+        monkeypatch.setitem(registry.MODELS, "rfmc", replace(registry.MODELS["rfmc"], n_trials=2))
+        X, y = self._data()
+        scores, _, _, params = run_nested_cv(X, y, "rfmc", cat_cols=["c"])
+        assert np.all(np.isfinite(scores))
+        assert "n_trees" in params[0]

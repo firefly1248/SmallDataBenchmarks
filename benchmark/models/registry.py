@@ -219,4 +219,5 @@ MODELS: dict[str, ModelSpec] = {
     "resnet":         ModelSpec(build=b.build_resnet, objective=o.resnet_objective, n_trials=N_TRIALS_NN),
     "mlp":            _cpu_nn(b.build_mlp, o.mlp_objective),
     "resnet_cpu":     _cpu_nn(b.build_resnet, o.resnet_objective),
+    "rfmc":           ModelSpec(build=b.build_rfmc, objective=o.rfmc_objective),
 }

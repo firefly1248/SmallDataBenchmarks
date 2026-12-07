@@ -1,12 +1,16 @@
-"""sklearn-style wrappers for the foundation models and CatBoost, which take their
-categorical columns natively."""
+"""sklearn-style wrappers for the foundation models, CatBoost and random-forest-mc,
+which take their categorical columns natively."""
 from __future__ import annotations
+
+import logging
 
 import torch  # must precede catboost to win the OpenMP init race
 import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier, Pool
 from sklearn.base import BaseEstimator, ClassifierMixin
+
+from config import RANDOM_STATE
 
 
 class TabPFNNativeWrapper(ClassifierMixin, BaseEstimator):
@@ -321,3 +325,79 @@ class CatBoostNativeWrapper(ClassifierMixin, BaseEstimator):
         self.prior_start = params.pop("prior_start", self.prior_start)
         self.catboost_params.update(params)
         return self
+
+
+class RFMCWrapper(ClassifierMixin, BaseEstimator):
+    """random-forest-mc 1.6.0 on its C++ engine: each tree is grown on a class-balanced
+    batch and kept, among up to ``max_discard_trees`` candidates, by its accuracy on
+    held-out rows of each class. Categorical (object) columns are split natively.
+
+    ``max_feature`` is "sqrt", "log2" or "all" of the feature count; each tree draws its
+    feature count from [2, that]. ``soft_voting`` and ``weighted_trees`` are not
+    constructor arguments of the package and are set on the forest. ``class_priors="train"``
+    rescales the aggregated class scores by the training class shares, the package's
+    correction for its balanced batches.
+
+    ``fit`` drives the engine directly: the package's ``fit()`` then copies every tree into
+    Python objects that prediction never reads, most of its time and memory. A test keeps
+    the two identical.
+    """
+
+    _TARGET = "__rfmc_target__"
+
+    def __init__(self, n_trees: int = 16, n_train_frac: float | None = None,
+                 batch_val_pclass: int = 10, max_feature: str = "all", max_depth: int | None = None,
+                 min_samples_split: int = 1, split_supervision: int = 0, leaf_alpha: float = 0.0,
+                 soft_voting: bool = False, weighted_trees: bool = False,
+                 class_priors: str | None = None, n_threads: int = 1) -> None:
+        self.n_trees = n_trees
+        self.n_train_frac = n_train_frac
+        self.batch_val_pclass = batch_val_pclass
+        self.max_feature = max_feature
+        self.max_depth = max_depth
+        self.min_samples_split = min_samples_split
+        self.split_supervision = split_supervision
+        self.leaf_alpha = leaf_alpha
+        self.soft_voting = soft_voting
+        self.weighted_trees = weighted_trees
+        self.class_priors = class_priors
+        self.n_threads = n_threads
+
+    def _forest(self, n_features: int):
+        from random_forest_mc import RandomForestMC
+        k = {"sqrt": int(np.sqrt(n_features)), "log2": int(np.log2(n_features)),
+             "all": n_features}[self.max_feature]
+        forest = RandomForestMC(
+            engine="cpp", target_col=self._TARGET, n_trees=self.n_trees,
+            n_train_frac=self.n_train_frac, batch_val_pclass=self.batch_val_pclass,
+            max_feature=max(2, k), max_depth=self.max_depth,
+            min_samples_split=self.min_samples_split, split_supervision=self.split_supervision,
+            leaf_alpha=self.leaf_alpha, class_priors=self.class_priors,
+            n_threads=self.n_threads, random_seed=RANDOM_STATE)
+        forest.setSoftVoting(self.soft_voting)
+        forest.setWeightedTrees(self.weighted_trees)
+        return forest
+
+    def fit(self, X, y):
+        self.classes_ = np.unique(y)
+        self.forest_ = self._forest(X.shape[1])
+        data = X.reset_index(drop=True).assign(**{self._TARGET: np.asarray(y)})
+        # process_dataset warns on every call that rows with missing values were dropped
+        # (none are: the datasets have no missing values), through the root logger.
+        previous = logging.root.manager.disable
+        logging.disable(logging.WARNING)
+        try:
+            self.forest_.process_dataset(data)
+        finally:
+            logging.disable(previous)
+        self.forest_._sync_params_to_cpp()
+        self.forest_._cpp_engine.fit(self.forest_._X, self.forest_._y, self.n_threads)
+        return self
+
+    def predict_proba(self, X) -> np.ndarray:
+        rows = self.forest_.predict_proba(X.reset_index(drop=True))
+        # Rows can sum to 1 + 2e-16, which brier_score_loss rejects.
+        return np.clip([[row[str(c)] for c in self.classes_] for row in rows], 0.0, 1.0)
+
+    def predict(self, X) -> np.ndarray:
+        return self.classes_[self.predict_proba(X).argmax(axis=1)]

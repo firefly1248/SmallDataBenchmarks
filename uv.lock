@@ -5058,6 +5058,21 @@ wheels = [
 ]
 
 [[package]]
+name = "random-forest-mc"
+version = "1.6.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pandas" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e4/b8/867cba76f43b7aff2fdce3836b5dab1f0e0c3ba4c4fdd131a87334369397/random_forest_mc-1.6.0.tar.gz", hash = "sha256:e1803ef1c77e964e5163d0cd6fed7fb903f4eaef0743a646fb3f73cc24dc1a78", size = 58055, upload-time = "2026-11-27T17:31:47.062Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/21/05/5550a22946c89b2272f0b32271cdc9760d042ea158ef340ccb8009505f83/random_forest_mc-1.6.0-cp314-cp314-manylinux_2_39_x86_64.whl", hash = "sha256:96f08d713474098035ba569aeb67ab2b71f7eb6415f5cd3b545794110cb54dd2", size = 2450291, upload-time = "2026-11-27T17:31:45.513Z" },
+]
+
+[[package]]
 name = "ray"
 version = "2.58.0"
 source = { registry = "https://pypi.org/simple" }
@@ -5618,6 +5633,7 @@ dependencies = [
     { name = "optunahub" },
     { name = "pandas" },
     { name = "pytorch-tabnet" },
+    { name = "random-forest-mc" },
     { name = "ray", extra = ["default"] },
     { name = "rtdl" },
     { name = "scikit-learn" },
@@ -5654,6 +5670,7 @@ requires-dist = [
     { name = "optunahub", specifier = "==0.5.0" },
     { name = "pandas" },
     { name = "pytorch-tabnet", specifier = ">=4.1.0" },
+    { name = "random-forest-mc", specifier = "==1.6.0" },
     { name = "ray", extras = ["default"], specifier = "==2.58.0" },
     { name = "rtdl", specifier = ">=0.14.0.dev5" },
     { name = "scikit-learn", specifier = ">=1.7" },

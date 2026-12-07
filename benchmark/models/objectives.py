@@ -15,7 +15,7 @@ from benchmark.encoding import (
 )
 from benchmark.metrics import PR_AUC_SCORER
 from benchmark.models.build import build_hgb, build_lgbm, build_xgboost
-from benchmark.models.wrappers import CatBoostNativeWrapper
+from benchmark.models.wrappers import CatBoostNativeWrapper, RFMCWrapper
 from config import INNER_FIT_THREADS, N_INNER_FOLDS, N_JOBS, RANDOM_STATE
 
 
@@ -33,6 +33,25 @@ def rf_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols,
         ("cat_enc", CatFeaturesEncoder(strategy=CAT_STRATEGY_TREE)),
         ("rf", forest(**params, random_state=RANDOM_STATE, n_jobs=INNER_FIT_THREADS)),
     ])
+    return float(np.mean(cross_val_score(model, X_train, y_train,
+                                         cv=inner_cv, scoring=PR_AUC_SCORER, n_jobs=N_JOBS)))
+
+
+def rfmc_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols) -> float:
+    """random-forest-mc with its prior correction fixed on; executed as rf_objective."""
+    params = {
+        "n_trees":           trial.suggest_int("n_trees", 50, 500),
+        "n_train_frac":      trial.suggest_float("n_train_frac", 0.05, 0.9),
+        "batch_val_pclass":  trial.suggest_int("batch_val_pclass", 5, 50),
+        "max_feature":       trial.suggest_categorical("max_feature", ["sqrt", "log2", "all"]),
+        "max_depth":         trial.suggest_int("max_depth", 2, 16),
+        "min_samples_split": trial.suggest_int("min_samples_split", 1, 10),
+        "split_supervision": trial.suggest_categorical("split_supervision", [0, 1, 2]),
+        "leaf_alpha":        trial.suggest_float("leaf_alpha", 0.0, 2.0),
+        "soft_voting":       trial.suggest_categorical("soft_voting", [True, False]),
+        "weighted_trees":    trial.suggest_categorical("weighted_trees", [True, False]),
+    }
+    model = RFMCWrapper(**params, class_priors="train", n_threads=INNER_FIT_THREADS)
     return float(np.mean(cross_val_score(model, X_train, y_train,
                                          cv=inner_cv, scoring=PR_AUC_SCORER, n_jobs=N_JOBS)))
 

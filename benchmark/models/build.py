@@ -12,7 +12,7 @@ from lightgbm import LGBMClassifier
 from benchmark.encoding import (
     CAT_STRATEGY_TREE, CatFeaturesEncoder, LowLevelEncoder, _build_imputer, _build_scaler,
 )
-from benchmark.models.wrappers import CatBoostNativeWrapper, TabFMNativeWrapper
+from benchmark.models.wrappers import CatBoostNativeWrapper, RFMCWrapper, TabFMNativeWrapper
 from config import N_JOBS, RANDOM_STATE
 
 
@@ -21,6 +21,10 @@ def build_forest(best, n_classes, cat_cols, forest=RandomForestClassifier):
         ("cat_enc", CatFeaturesEncoder(strategy=CAT_STRATEGY_TREE)),
         ("rf", forest(**best, random_state=RANDOM_STATE, n_jobs=N_JOBS)),
     ])
+
+
+def build_rfmc(best, n_classes, cat_cols):
+    return RFMCWrapper(**best, class_priors="train", n_threads=N_JOBS)
 
 
 def build_xgboost(best, n_classes, cat_cols, dart=False, n_jobs=N_JOBS):
