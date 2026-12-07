@@ -186,14 +186,14 @@ def resnet_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols,
 
 
 def mlp_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols,
-                  device=None, n_threads=None, n_jobs=1) -> float:
+                  device=None, n_threads=None, n_jobs=1, max_lr=1e-3) -> float:
     """ResNet's depth, width, lr and weight-decay ranges; one layer per ResNet block."""
     from benchmark.models.torch_wrappers import MLPWrapper
     params = {
         "n_layers":     trial.suggest_int("n_layers", 1, 8),
         "d_layer":      trial.suggest_int("d_layer", 64, 512, step=32),
         "dropout":      trial.suggest_float("dropout", 0.0, 0.5),
-        "lr":           trial.suggest_float("lr", 1e-5, 1e-3, log=True),
+        "lr":           trial.suggest_float("lr", 1e-5, max_lr, log=True),
         "weight_decay": trial.suggest_float("weight_decay", 1e-6, 1e-3, log=True),
     }
     model = MLPWrapper(cat_cols=cat_cols, max_epochs=200, patience=16,

@@ -444,6 +444,7 @@ class TestRegistry:
         "resnet": ("resnet_objective", {}),
         "mlp": ("mlp_objective", {"device": "cpu", "n_threads": 1, "n_jobs": 4}),
         "resnet_cpu": ("resnet_objective", {"device": "cpu", "n_threads": 1, "n_jobs": 4}),
+        "mlp_lr1e-2": ("mlp_objective", {"max_lr": 1e-2, "device": "cpu", "n_threads": 1, "n_jobs": 4}),
         "rfmc": ("rfmc_objective", {}),
     }
 
@@ -472,7 +473,7 @@ class TestRegistry:
         assert self._keywords(spec.objective) == keywords
         assert spec.sampler_seed == (int(key[-1]) if re.search(r"_seed\d$", key) else 0)
         assert (spec.sampler is optuna.samplers.TPESampler) == ("confopt" not in key)
-        nn = ("tabnet", "ft_transformer", "resnet", "mlp", "resnet_cpu")
+        nn = ("tabnet", "ft_transformer", "resnet", "mlp", "resnet_cpu", "mlp_lr1e-2")
         assert spec.n_trials == (100 if "_trials100" in key else N_TRIALS_NN if key in nn else None)
 
     def test_limits(self):
@@ -540,6 +541,16 @@ class TestCpuTorchKeys:
         X, y = self._data()
         MODELS[key].objective(optuna.trial.FixedTrial(params), X, y, None, 2, ["c"])
         assert (seen["device"], seen["n_threads"], seen["n_jobs"]) == ("cpu", 1, 4)
+        assert not MODELS[key].parallel_folds
+
+    @pytest.mark.parametrize(("key", "high"), [("mlp", 1e-3), ("mlp_lr1e-2", 1e-2)])
+    def test_mlp_lr_bound(self, key, high, monkeypatch):
+        from benchmark.models import objectives
+        monkeypatch.setattr(objectives, "cross_val_score", lambda *a, **k: np.zeros(4))
+        trial = optuna.create_study().ask()
+        X, y = self._data()
+        MODELS[key].objective(trial, X, y, None, 2, ["c"])
+        assert (trial.distributions["lr"].low, trial.distributions["lr"].high) == (1e-5, high)
         assert not MODELS[key].parallel_folds
 
     def test_refit_is_on_cpu_and_repeats(self):

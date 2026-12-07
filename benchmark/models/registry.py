@@ -219,5 +219,8 @@ MODELS: dict[str, ModelSpec] = {
     "resnet":         ModelSpec(build=b.build_resnet, objective=o.resnet_objective, n_trials=N_TRIALS_NN),
     "mlp":            _cpu_nn(b.build_mlp, o.mlp_objective),
     "resnet_cpu":     _cpu_nn(b.build_resnet, o.resnet_objective),
+    # mlp with the lr bound raised from 1e-3 to 1e-2, run on the datasets where mlp's pick
+    # came near the bound.
+    "mlp_lr1e-2":     _cpu_nn(b.build_mlp, partial(o.mlp_objective, max_lr=1e-2)),
     "rfmc":           ModelSpec(build=b.build_rfmc, objective=o.rfmc_objective),
 }
