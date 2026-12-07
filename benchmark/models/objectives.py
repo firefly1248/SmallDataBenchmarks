@@ -148,7 +148,8 @@ def ft_transformer_objective(trial, X_train, y_train, inner_cv, n_classes, cat_c
                                          cv=inner_cv, scoring=PR_AUC_SCORER, n_jobs=1)))
 
 
-def resnet_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols) -> float:
+def resnet_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols,
+                     device=None, n_threads=None, n_jobs=1) -> float:
     from benchmark.models.torch_wrappers import ResNetWrapper
     params = {
         "n_blocks":        trial.suggest_int("n_blocks", 1, 8),
@@ -159,9 +160,27 @@ def resnet_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols) -> 
         "lr":              trial.suggest_float("lr", 1e-5, 1e-3, log=True),
         "weight_decay":    trial.suggest_float("weight_decay", 1e-6, 1e-3, log=True),
     }
-    model = ResNetWrapper(cat_cols=cat_cols, max_epochs=200, patience=16, **params)
+    model = ResNetWrapper(cat_cols=cat_cols, max_epochs=200, patience=16,
+                          device=device, n_threads=n_threads, **params)
     return float(np.mean(cross_val_score(model, X_train, y_train,
-                                         cv=inner_cv, scoring=PR_AUC_SCORER, n_jobs=1)))
+                                         cv=inner_cv, scoring=PR_AUC_SCORER, n_jobs=n_jobs)))
+
+
+def mlp_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols,
+                  device=None, n_threads=None, n_jobs=1) -> float:
+    """ResNet's depth, width, lr and weight-decay ranges; one layer per ResNet block."""
+    from benchmark.models.torch_wrappers import MLPWrapper
+    params = {
+        "n_layers":     trial.suggest_int("n_layers", 1, 8),
+        "d_layer":      trial.suggest_int("d_layer", 64, 512, step=32),
+        "dropout":      trial.suggest_float("dropout", 0.0, 0.5),
+        "lr":           trial.suggest_float("lr", 1e-5, 1e-3, log=True),
+        "weight_decay": trial.suggest_float("weight_decay", 1e-6, 1e-3, log=True),
+    }
+    model = MLPWrapper(cat_cols=cat_cols, max_epochs=200, patience=16,
+                       device=device, n_threads=n_threads, **params)
+    return float(np.mean(cross_val_score(model, X_train, y_train,
+                                         cv=inner_cv, scoring=PR_AUC_SCORER, n_jobs=n_jobs)))
 
 
 def hgb_objective(trial, X_train, y_train, inner_cv, n_classes, cat_cols) -> float:

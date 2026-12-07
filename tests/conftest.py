@@ -1,6 +1,7 @@
 """Shared pytest fixtures for SmallDataBenchmarks test suite."""
 from __future__ import annotations
 
+import torch  # noqa: F401  before xgboost / lightgbm, as in optuna_models.py: the OpenMP init race hangs CPU torch
 import os
 
 import numpy as np

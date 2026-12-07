@@ -108,7 +108,15 @@ def build_ft_transformer(best, n_classes, cat_cols):
                                 **{k: v for k, v in best.items() if k != "cat_cols"})
 
 
-def build_resnet(best, n_classes, cat_cols):
+def build_resnet(best, n_classes, cat_cols, device=None, n_threads=None):
     from benchmark.models.torch_wrappers import ResNetWrapper
     return ResNetWrapper(cat_cols=cat_cols, max_epochs=400, patience=24,
+                         device=device, n_threads=n_threads,
                          **{k: v for k, v in best.items() if k != "cat_cols"})
+
+
+def build_mlp(best, n_classes, cat_cols, device=None, n_threads=None):
+    from benchmark.models.torch_wrappers import MLPWrapper
+    return MLPWrapper(cat_cols=cat_cols, max_epochs=400, patience=24,
+                      device=device, n_threads=n_threads,
+                      **{k: v for k, v in best.items() if k != "cat_cols"})

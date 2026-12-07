@@ -442,6 +442,8 @@ class TestRegistry:
         "lgbm_logloss_seed1": ("lgbm_objective", {"scoring": "LL", "max_trees": 500, "max_lr": 0.3}),
         "tabnet": ("tabnet_objective", {}), "ft_transformer": ("ft_transformer_objective", {}),
         "resnet": ("resnet_objective", {}),
+        "mlp": ("mlp_objective", {"device": "cpu", "n_threads": 1, "n_jobs": 4}),
+        "resnet_cpu": ("resnet_objective", {"device": "cpu", "n_threads": 1, "n_jobs": 4}),
     }
 
     @staticmethod
@@ -469,7 +471,7 @@ class TestRegistry:
         assert self._keywords(spec.objective) == keywords
         assert spec.sampler_seed == (int(key[-1]) if re.search(r"_seed\d$", key) else 0)
         assert (spec.sampler is optuna.samplers.TPESampler) == ("confopt" not in key)
-        nn = ("tabnet", "ft_transformer", "resnet")
+        nn = ("tabnet", "ft_transformer", "resnet", "mlp", "resnet_cpu")
         assert spec.n_trials == (100 if "_trials100" in key else N_TRIALS_NN if key in nn else None)
 
     def test_limits(self):
@@ -479,3 +481,99 @@ class TestRegistry:
     def test_labels_are_registered(self):
         from benchmark.plots import MODEL_LABELS
         assert set(MODEL_LABELS) <= set(MODELS)
+
+
+class TestCpuTorchKeys:
+    """``mlp`` and ``resnet_cpu``: one thread on the CPU in search and refit, inner folds in loky."""
+
+    @staticmethod
+    def _data(n=160):
+        rng = np.random.default_rng(0)
+        X = pd.DataFrame({"a": rng.normal(size=n), "b": rng.normal(size=n),
+                          "c": rng.choice(list("xyz"), size=n)})
+        y = (X.a + (X.c == "x") + rng.normal(size=n) > 0.5).astype(int).to_numpy()
+        return X, y
+
+    @staticmethod
+    def _wrappers():
+        from benchmark.models.torch_wrappers import MLPWrapper, ResNetWrapper
+        kw = dict(cat_cols=["c"], max_epochs=5, patience=3, device="cpu", n_threads=1)
+        return [MLPWrapper(n_layers=2, d_layer=32, **kw),
+                ResNetWrapper(n_blocks=1, d_main=32, d_hidden=32, **kw)]
+
+    def test_clone_keeps_the_mode(self):
+        from sklearn.base import clone
+        for model in self._wrappers():
+            params = clone(model).get_params()
+            assert (params["device"], params["n_threads"]) == ("cpu", 1)
+
+    def test_loky_workers_fit_on_cpu_and_match_the_main_process(self):
+        import torch
+        from sklearn.model_selection import cross_validate
+        X, y = self._data()
+        cv = StratifiedKFold(n_splits=2, shuffle=True, random_state=0)
+        threads = torch.get_num_threads()
+        for model in self._wrappers():
+            par = cross_validate(model, X, y, cv=cv, n_jobs=2, return_estimator=True)
+            seq = cross_validate(model, X, y, cv=cv, n_jobs=1, return_estimator=True)
+            for est in par["estimator"]:
+                assert next(est._model.parameters()).device.type == "cpu"
+                assert 1 <= est.best_epoch_ <= est.max_epochs
+            for a, b in zip(par["estimator"], seq["estimator"]):
+                assert np.array_equal(a.predict_proba(X), b.predict_proba(X))
+        assert torch.get_num_threads() == threads
+
+    @pytest.mark.parametrize(("key", "params"), [
+        ("mlp", {"n_layers": 2, "d_layer": 64, "dropout": 0.1, "lr": 1e-3, "weight_decay": 1e-5}),
+        ("resnet_cpu", {"n_blocks": 2, "d_main": 64, "d_hidden": 64, "dropout_first": 0.1,
+                        "dropout_second": 0.0, "lr": 1e-3, "weight_decay": 1e-5})])
+    def test_objective_searches_on_cpu_in_processes(self, key, params, monkeypatch):
+        from benchmark.models import objectives
+        seen = {}
+
+        def spy(estimator, *args, n_jobs, **kwargs):
+            seen.update(estimator.get_params(), n_jobs=n_jobs)
+            return np.zeros(4)
+
+        monkeypatch.setattr(objectives, "cross_val_score", spy)
+        X, y = self._data()
+        MODELS[key].objective(optuna.trial.FixedTrial(params), X, y, None, 2, ["c"])
+        assert (seen["device"], seen["n_threads"], seen["n_jobs"]) == ("cpu", 1, 4)
+        assert not MODELS[key].parallel_folds
+
+    def test_refit_is_on_cpu_and_repeats(self):
+        X, y = self._data()
+        for key, best in [("mlp", {"n_layers": 3, "d_layer": 64, "dropout": 0.1}),
+                          ("resnet_cpu", {"n_blocks": 2, "d_main": 64, "d_hidden": 64})]:
+            model = MODELS[key].build(best, 2, ["c"])
+            assert (model.device, model.n_threads, model.max_epochs) == ("cpu", 1, 400)
+            p1 = model.fit(X, y).predict_proba(X)
+            assert next(model._model.parameters()).device.type == "cpu"
+            assert np.array_equal(p1, model.fit(X, y).predict_proba(X))
+
+    def test_mlp_layers_follow_the_space(self):
+        from benchmark.models.torch_wrappers import MLPWrapper
+        X, y = self._data()
+        model = MLPWrapper(cat_cols=["c"], n_layers=3, d_layer=96, max_epochs=2, device="cpu").fit(X, y)
+        assert [blk.linear.out_features for blk in model._model.blocks] == [96, 96, 96]
+        assert model._model.blocks[0].linear.in_features == 3
+
+    def test_multiclass(self):
+        X, y = self._data()
+        y = np.where(X.b > 0.5, 2, y)
+        for model in self._wrappers():
+            proba = model.fit(X, y).predict_proba(X)
+            assert proba.shape == (len(X), 3) and np.allclose(proba.sum(1), 1)
+
+    @pytest.mark.parametrize("model_name", ["mlp", "resnet_cpu"])
+    def test_runs_end_to_end(self, model_name, monkeypatch):
+        from dataclasses import replace
+        from benchmark.models import registry
+        monkeypatch.setitem(registry.MODELS, model_name, replace(registry.MODELS[model_name], n_trials=2))
+        X, y = self._data()
+        scores, _, _, params = run_nested_cv(X, y, model_name, cat_cols=["c"])
+        assert np.all(np.isfinite(scores))
+        assert set(params[0]) == ({"n_layers", "d_layer", "dropout", "lr", "weight_decay"}
+                                  if model_name == "mlp" else
+                                  {"n_blocks", "d_main", "d_hidden", "dropout_first",
+                                   "dropout_second", "lr", "weight_decay"})

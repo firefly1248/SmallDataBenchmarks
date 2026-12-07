@@ -2,7 +2,7 @@
 
 TabNet         : uses pytorch-tabnet (its own training loop).
 FT-Transformer : uses rtdl, shared _train_rtdl training loop.
-ResNet         : uses rtdl, treats all features as numeric (ordinal-encodes cats).
+ResNet, MLP    : use rtdl, treat all features as numeric (ordinal-encodes cats).
 """
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def _train_rtdl_on_device(
     batch_size: int,
     patience: int,
     device: torch.device,
-) -> nn.Module:
+) -> tuple[nn.Module, int]:
     # Dropout, randperm and AdamW noise all draw here, so this pins the fit.
     torch.manual_seed(RANDOM_STATE)
     y = np.asarray(y)
@@ -132,8 +132,9 @@ def _train_rtdl_on_device(
     best_val = float("inf")
     best_state = {k: v.clone() for k, v in model.state_dict().items()}
     no_improve = 0
+    best_epoch = 0
 
-    for _ in range(max_epochs):
+    for epoch in range(max_epochs):
         model.train()
         perm = torch.randperm(n_tr, device=device)
         for start in range(0, n_tr, batch_size):
@@ -154,6 +155,7 @@ def _train_rtdl_on_device(
         if np.isfinite(val_loss) and val_loss < best_val - 1e-6:
             best_val = val_loss
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
+            best_epoch = epoch + 1
             no_improve = 0
         else:
             no_improve += 1
@@ -161,7 +163,7 @@ def _train_rtdl_on_device(
                 break
 
     model.load_state_dict(best_state)
-    return model
+    return model, best_epoch
 
 
 def _train_rtdl(
@@ -177,16 +179,24 @@ def _train_rtdl(
     max_epochs: int,
     batch_size: int,
     patience: int,
-) -> nn.Module:
-    """Train with AdamW + early stopping (15–20 % val split). Returns best model."""
+    device: str | None = None,
+) -> tuple[nn.Module, int]:
+    """Train with AdamW + early stopping (15–20 % val split).
+
+    Returns the best model and its epoch (1-based; 0 if no epoch improved). ``device=None`` picks MPS
+    when available, with CPU fallbacks; a named device is used as is.
+    """
+    kwargs = dict(lr=lr, weight_decay=weight_decay, max_epochs=max_epochs,
+                  batch_size=batch_size, patience=patience)
+    if device is not None:
+        return _train_rtdl_on_device(model, forward_fn, X_num, X_cat, y,
+                                     n_classes, device=torch.device(device), **kwargs)
     device = _get_device()
     # MPS allocation failure on wide inputs gets the process jetsam-killed
     # before Python sees the RuntimeError.
     n_features = X_num.shape[1] + X_cat.shape[1]
     if n_features > 500 and device.type == "mps":
         device = torch.device("cpu")
-    kwargs = dict(lr=lr, weight_decay=weight_decay, max_epochs=max_epochs,
-                  batch_size=batch_size, patience=patience)
     try:
         return _train_rtdl_on_device(model, forward_fn, X_num, X_cat, y,
                                      n_classes, device=device, **kwargs)
@@ -441,7 +451,7 @@ class FTTransformerWrapper(ClassifierMixin, BaseEstimator):
         def fwd(model, xn, xc):
             return model(xn, xc if n_cat > 0 else None)
 
-        self._model = _train_rtdl(
+        self._model, _ = _train_rtdl(
             self._model, fwd, X_num, X_cat, y,
             n_classes=self._n_classes,
             lr=self.lr, weight_decay=self.weight_decay,
@@ -478,8 +488,58 @@ class FTTransformerWrapper(ClassifierMixin, BaseEstimator):
         return self
 
 
-class ResNetWrapper(ClassifierMixin, BaseEstimator):
-    """Wraps rtdl.ResNet. Ordinal-encodes cats and stacks with scaled numerics."""
+class _StackedInputWrapper(ClassifierMixin, BaseEstimator):
+    """rtdl network on scaled numerics stacked with ordinal cat codes.
+
+    Subclasses build the module in ``_make_module``. ``device=None`` keeps the
+    MPS-first choice of ``_train_rtdl``. ``n_threads`` caps torch threads during
+    fit; the cap is process-wide, so fits sharing a process must not overlap.
+    """
+
+    def fit(self, X, y):
+        X = pd.DataFrame(X) if not isinstance(X, pd.DataFrame) else X
+        self.classes_ = np.unique(y)
+        self._n_classes = len(self.classes_)
+
+        self._prep = _Preprocessor().fit(X, self.cat_cols)
+        X_num, X_cat = self._prep.transform(X)
+        X_all = np.hstack([X_num, X_cat.astype(np.float32)])
+        X_cat_empty = np.empty((len(X_all), 0), dtype=np.int64)
+
+        d_out = 1 if self._n_classes == 2 else self._n_classes
+        threads = torch.get_num_threads()
+        if self.n_threads is not None:
+            torch.set_num_threads(self.n_threads)
+        try:
+            # make_baseline draws weights from the global torch RNG.
+            torch.manual_seed(RANDOM_STATE)
+            module = self._make_module(X_all.shape[1], d_out)
+            self._model, self.best_epoch_ = _train_rtdl(
+                module, lambda model, xn, xc: model(xn), X_all, X_cat_empty, y,
+                n_classes=self._n_classes,
+                lr=self.lr, weight_decay=self.weight_decay,
+                max_epochs=self.max_epochs, batch_size=self.batch_size,
+                patience=self.patience, device=self.device,
+            )
+        finally:
+            if self.n_threads is not None:
+                torch.set_num_threads(threads)
+        return self
+
+    def predict_proba(self, X) -> np.ndarray:
+        X_num, X_cat = self._prep.transform(X)
+        X_all = np.hstack([X_num, X_cat.astype(np.float32)])
+        X_cat_empty = np.empty((len(X_all), 0), dtype=np.int64)
+        return _predict_proba_rtdl(self._model, lambda model, xn, xc: model(xn),
+                                   X_all, X_cat_empty, self._n_classes, self.batch_size)
+
+    def predict(self, X) -> np.ndarray:
+        return self.classes_[np.argmax(self.predict_proba(X), axis=1)]
+
+
+
+class ResNetWrapper(_StackedInputWrapper):
+    """rtdl.ResNet.make_baseline; cats enter as ordinal codes."""
 
     def __init__(
         self,
@@ -494,6 +554,8 @@ class ResNetWrapper(ClassifierMixin, BaseEstimator):
         max_epochs: int = 200,
         batch_size: int = 256,
         patience: int = 16,
+        device: str | None = None,
+        n_threads: int | None = None,
     ) -> None:
         self.cat_cols = cat_cols
         self.n_blocks = n_blocks
@@ -506,66 +568,50 @@ class ResNetWrapper(ClassifierMixin, BaseEstimator):
         self.max_epochs = max_epochs
         self.batch_size = batch_size
         self.patience = patience
+        self.device = device
+        self.n_threads = n_threads
 
-    def fit(self, X, y) -> "ResNetWrapper":
+    def _make_module(self, d_in: int, d_out: int) -> nn.Module:
         import rtdl
-
-        X = pd.DataFrame(X) if not isinstance(X, pd.DataFrame) else X
-        self.classes_ = np.unique(y)
-        self._n_classes = len(self.classes_)
-
-        self._prep = _Preprocessor().fit(X, self.cat_cols)
-        X_num, X_cat = self._prep.transform(X)
-        X_all = np.hstack([X_num, X_cat.astype(np.float32)])
-        X_cat_empty = np.empty((len(X_all), 0), dtype=np.int64)
-
-        d_out = 1 if self._n_classes == 2 else self._n_classes
-        # make_baseline draws weights from the global torch RNG.
-        torch.manual_seed(RANDOM_STATE)
-        self._model = rtdl.ResNet.make_baseline(
-            d_in=X_all.shape[1],
-            n_blocks=self.n_blocks,
-            d_main=self.d_main,
-            d_hidden=self.d_hidden,
-            dropout_first=self.dropout_first,
-            dropout_second=self.dropout_second,
-            d_out=d_out,
+        return rtdl.ResNet.make_baseline(
+            d_in=d_in, n_blocks=self.n_blocks, d_main=self.d_main,
+            d_hidden=self.d_hidden, dropout_first=self.dropout_first,
+            dropout_second=self.dropout_second, d_out=d_out,
         )
 
-        def fwd(model, xn, xc):
-            return model(xn)
 
-        self._model = _train_rtdl(
-            self._model, fwd, X_all, X_cat_empty, y,
-            n_classes=self._n_classes,
-            lr=self.lr, weight_decay=self.weight_decay,
-            max_epochs=self.max_epochs, batch_size=self.batch_size,
-            patience=self.patience,
+class MLPWrapper(_StackedInputWrapper):
+    """rtdl.MLP.make_baseline: n_layers equal-width Linear-ReLU-Dropout layers."""
+
+    def __init__(
+        self,
+        cat_cols: list[str],
+        n_layers: int = 4,
+        d_layer: int = 128,
+        dropout: float = 0.1,
+        lr: float = 1e-3,
+        weight_decay: float = 1e-5,
+        max_epochs: int = 200,
+        batch_size: int = 256,
+        patience: int = 16,
+        device: str | None = None,
+        n_threads: int | None = None,
+    ) -> None:
+        self.cat_cols = cat_cols
+        self.n_layers = n_layers
+        self.d_layer = d_layer
+        self.dropout = dropout
+        self.lr = lr
+        self.weight_decay = weight_decay
+        self.max_epochs = max_epochs
+        self.batch_size = batch_size
+        self.patience = patience
+        self.device = device
+        self.n_threads = n_threads
+
+    def _make_module(self, d_in: int, d_out: int) -> nn.Module:
+        import rtdl
+        return rtdl.MLP.make_baseline(
+            d_in=d_in, d_layers=[self.d_layer] * self.n_layers,
+            dropout=self.dropout, d_out=d_out,
         )
-        return self
-
-    def predict_proba(self, X) -> np.ndarray:
-        X_num, X_cat = self._prep.transform(X)
-        X_all = np.hstack([X_num, X_cat.astype(np.float32)])
-        X_cat_empty = np.empty((len(X_all), 0), dtype=np.int64)
-
-        def fwd(model, xn, xc):
-            return model(xn)
-
-        return _predict_proba_rtdl(self._model, fwd, X_all, X_cat_empty,
-                                   self._n_classes, self.batch_size)
-
-    def predict(self, X) -> np.ndarray:
-        return self.classes_[np.argmax(self.predict_proba(X), axis=1)]
-
-    def get_params(self, deep: bool = True) -> dict:
-        return {k: getattr(self, k) for k in (
-            "cat_cols", "n_blocks", "d_main", "d_hidden",
-            "dropout_first", "dropout_second",
-            "lr", "weight_decay", "max_epochs", "batch_size", "patience",
-        )}
-
-    def set_params(self, **params) -> "ResNetWrapper":
-        for k, v in params.items():
-            setattr(self, k, v)
-        return self

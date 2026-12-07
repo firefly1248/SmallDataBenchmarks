@@ -19,7 +19,7 @@ from benchmark.metrics import LOG_LOSS_SCORER, PR_AUC_SCORER
 from benchmark.models import build as b
 from benchmark.models import objectives as o
 from benchmark.models.grid_search import build_grid_search
-from config import N_TRIALS_NN, RANDOM_STATE
+from config import N_INNER_FOLDS, N_TRIALS_NN, RANDOM_STATE
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,19 @@ def _grid(key: str, **limits) -> ModelSpec:
     def build(best, n_classes, cat_cols):
         return build_grid_search(key, None, cat_cols).estimator.set_params(**best)
     return ModelSpec(build=build, grid=partial(build_grid_search, key), limits=limits)
+
+
+def _cpu_nn(build, objective) -> ModelSpec:
+    """One torch thread per fit on the CPU, inner folds in loky processes.
+
+    The device goes into the build too: every reported score comes from the refit.
+    Outer folds stay sequential: the thread cap is process-wide, and threaded folds
+    would run the inner fits as threads in this process.
+    """
+    mode = {"device": "cpu", "n_threads": 1}
+    return ModelSpec(build=partial(build, **mode),
+                     objective=partial(objective, **mode, n_jobs=N_INNER_FOLDS),
+                     n_trials=N_TRIALS_NN)
 
 
 def _lgbm(*, scoring=PR_AUC_SCORER, max_trees=500, max_lr=0.3, sampler_seed=RANDOM_STATE, **model) -> ModelSpec:
@@ -204,4 +217,6 @@ MODELS: dict[str, ModelSpec] = {
     "ft_transformer": ModelSpec(build=b.build_ft_transformer, objective=o.ft_transformer_objective,
                                 n_trials=N_TRIALS_NN),
     "resnet":         ModelSpec(build=b.build_resnet, objective=o.resnet_objective, n_trials=N_TRIALS_NN),
+    "mlp":            _cpu_nn(b.build_mlp, o.mlp_objective),
+    "resnet_cpu":     _cpu_nn(b.build_resnet, o.resnet_objective),
 }
