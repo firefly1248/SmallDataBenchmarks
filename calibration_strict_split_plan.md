@@ -174,3 +174,4 @@ Dated lines, appended before commit 1; later ones go below with their own date.
 - S1 searches the four outer folds one after another, each search with the registry's own thread settings.
 - S2's true error is the weighted mean over the four folds' maps of each map's error on the fresh sample, not the error of the pooled four-fold output.
 - Evaluated cells are cached in `results/ckpt/strict-split/eval`; `--report --fresh` recomputes them. A primary block counts as finished when every model has it for every covered dataset it was not excluded from.
+- 2026-12-08: gate step failed at G2 for xgboost_logloss (KeyError in B4's inner_oof, whose PARALLEL table lacks the key). Fix: scripts/calibration_strict_split.py extends B4's PARALLEL table with this module's keys (one line, in commit 2). G2 results up to that point matched B4 at 0.0e+00.

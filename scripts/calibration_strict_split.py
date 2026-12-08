@@ -55,6 +55,7 @@ BOOSTERS = ("catboost", "xgboost", "lgbm")
 TWIN = {"catboost": "catboost_logloss", "xgboost": "xgboost_logloss", "lgbm": "lgbm_logloss"}
 # (fits at once, threads per fit): B4's, plus the keys B4 did not run.
 PARALLEL = B4_PARALLEL | {"xgboost_logloss": (16, 1), "lgbm_logloss": (16, 1), "mlp": (4, None)}
+B4_PARALLEL.update(PARALLEL)  # B4's inner_oof reads its own module table; G2 recomputes with it for these keys
 FITS = {"isotonic": fit_isotonic, "venn_abers": fit_venn_abers, "platt": fit_platt,
         "temperature": fit_temperature, "beta": fit_beta}
 NO_VENN = ("isotonic", "platt", "temperature", "beta")
