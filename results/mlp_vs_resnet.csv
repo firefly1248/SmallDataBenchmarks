@@ -1,0 +1,5 @@
+comparison,datasets,mean_a,mean_b,diff,ci_lo,ci_hi,p,a_ahead,b_ahead,separable
+"mlp vs resnet_cpu, 131",131,0.809529,0.819062,-0.009533,-0.016576,-0.004025,0.00032,48,79,True
+"mlp vs resnet_cpu, 128 figure set",128,0.805094,0.814851,-0.009757,-0.01676,-0.004019,0.000291,46,79,True
+"mlp vs resnet_cpu, 16 categorical",16,0.46352,0.475211,-0.01169,-0.023204,-0.002283,0.050659,5,11,False
+"mlp vs resnet_cpu, <= 535 rows",43,0.80153,0.812394,-0.010865,-0.020648,-0.001982,0.017627,13,29,True

@@ -1,0 +1,92 @@
+Specified in mlp_calibration_plan.md before the run; that file is not committed (R5 waived), so nothing here is pre-registered.
+Holm families are per experiment: this one has 10 tests; B2's has 12 and B4's 10. Platt is one-vs-rest Platt on smoothed targets.
+Only datasets with enough rows for every size enter the tables and tests; they are the ones where raw ECE is lower (see below),
+so calibration matters least there. The calibrators are cross-fitted on three folds, which B4 shows costs about 0.005 ECE.
+'all' against results/calibration_parametric.csv: 4320 rows, max |diff| ece 0.0e+00, brier 0.0e+00
+Datasets per size: 50 106, 100 99, 200 89, 400 72, all 108; with every size 72 (31 binary, 41 multiclass)
+
+Median over the 72 datasets of the model-averaged calibrated minus raw ECE:
+size                        50     100     200     400     all
+task       variant                                            
+binary     beta         0.0113  0.0036 -0.0028 -0.0054 -0.0080
+           isotonic     0.0153  0.0068  0.0011 -0.0017 -0.0072
+           platt        0.0108  0.0036 -0.0010 -0.0038 -0.0071
+           temperature -0.0002 -0.0025 -0.0026 -0.0036 -0.0039
+           venn_abers   0.0496  0.0234  0.0108  0.0008 -0.0065
+multiclass beta         0.0503  0.0239  0.0074 -0.0040 -0.0078
+           isotonic     0.0135  0.0064 -0.0012 -0.0043 -0.0075
+           platt        0.0577  0.0257  0.0104 -0.0026 -0.0073
+           temperature  0.0037 -0.0020 -0.0043 -0.0059 -0.0064
+           venn_abers   0.1378  0.0902  0.0540  0.0286 -0.0025
+'all' on the 108: binary beta -0.0072, binary isotonic -0.0058, binary platt -0.0070, binary temperature -0.0025, binary venn_abers -0.0063, multiclass beta -0.0075, multiclass isotonic -0.0086, multiclass platt -0.0054, multiclass temperature -0.0074, multiclass venn_abers -0.0006
+
+Median over the 72 datasets of the model-averaged calibrated minus raw BRIER:
+size                        50     100     200     400     all
+task       variant                                            
+binary     beta         0.0063  0.0022 -0.0005 -0.0021 -0.0031
+           isotonic     0.0103  0.0033  0.0005 -0.0004 -0.0033
+           platt        0.0063  0.0007 -0.0010 -0.0024 -0.0036
+           temperature  0.0019  0.0002 -0.0004 -0.0004 -0.0006
+           venn_abers   0.0204  0.0081  0.0035  0.0008 -0.0033
+multiclass beta         0.0179  0.0075  0.0027  0.0004 -0.0022
+           isotonic     0.0209  0.0135  0.0056  0.0024 -0.0009
+           platt        0.0174  0.0072  0.0024  0.0004 -0.0021
+           temperature  0.0018  0.0004 -0.0006 -0.0009 -0.0012
+           venn_abers   0.0733  0.0403  0.0183  0.0080  0.0001
+'all' on the 108: binary beta -0.0034, binary isotonic -0.0014, binary platt -0.0033, binary temperature -0.0003, binary venn_abers -0.0024, multiclass beta -0.0023, multiclass isotonic -0.0011, multiclass platt -0.0024, multiclass temperature -0.0012, multiclass venn_abers +0.0005
+
+Summed calibrated ECE over summed raw ECE (descriptive):
+size            50    100    200    400    all
+variant                                       
+beta         2.115  1.449  1.077  0.852  0.681
+isotonic     1.475  1.207  0.977  0.844  0.688
+platt        2.263  1.537  1.129  0.892  0.713
+temperature  0.982  0.847  0.777  0.744  0.714
+venn_abers   3.758  2.682  1.911  1.373  0.832
+
+Mean raw ECE: 0.035 on the 72 datasets with every size, 0.099 on the 36 without.
+Smallest size at which the median calibrated-minus-raw ECE is below zero (none: the calibrator hurts at every size):
+  binary     isotonic     400
+  binary     venn_abers   all
+  binary     platt        200
+  binary     temperature  50
+  binary     beta         200
+  multiclass isotonic     200
+  multiclass venn_abers   all
+  multiclass platt        400
+  multiclass temperature  100
+  multiclass beta         400
+
+Platt minus isotonic, ECE difference (negative: Platt ahead), Holm family of 10:
+  binary       50  mean -0.0005  median -0.0100  platt ahead on 18 of 31  raw p 0.87  Holm p 1
+  binary      100  mean -0.0050  median -0.0098  platt ahead on 19 of 31  raw p 0.21  Holm p 0.63
+  binary      200  mean -0.0039  median -0.0045  platt ahead on 21 of 31  raw p 0.1  Holm p 0.41
+  binary      400  mean -0.0037  median -0.0040  platt ahead on 24 of 31  raw p 0.027  Holm p 0.16
+  binary      all  mean -0.0014  median -0.0007  platt ahead on 16 of 31  raw p 0.65  Holm p 1
+  multiclass   50  mean +0.0491  median +0.0559  platt ahead on 12 of 41  raw p 0.00036  Holm p 0.0036
+  multiclass  100  mean +0.0242  median +0.0259  platt ahead on 14 of 41  raw p 0.003  Holm p 0.024
+  multiclass  200  mean +0.0123  median +0.0147  platt ahead on 13 of 41  raw p 0.0069  Holm p 0.049
+  multiclass  400  mean +0.0058  median +0.0071  platt ahead on 13 of 41  raw p 0.041  Holm p 0.21
+  multiclass  all  mean +0.0027  median +0.0025  platt ahead on 10 of 41  raw p 0.00092  Holm p 0.0083
+Descriptive, raw p: Platt minus isotonic, Brier difference (negative: Platt ahead):
+  binary       50  mean -0.0089  median -0.0130  platt ahead on 21 of 31  raw p 0.002
+  binary      100  mean -0.0080  median -0.0086  platt ahead on 24 of 31  raw p 6.3e-05
+  binary      200  mean -0.0066  median -0.0049  platt ahead on 26 of 31  raw p 4.6e-06
+  binary      400  mean -0.0051  median -0.0032  platt ahead on 26 of 31  raw p 8.4e-07
+  binary      all  mean -0.0031  median -0.0006  platt ahead on 21 of 31  raw p 0.0081
+  multiclass   50  mean +0.0048  median -0.0056  platt ahead on 21 of 41  raw p 0.6
+  multiclass  100  mean -0.0020  median -0.0065  platt ahead on 25 of 41  raw p 0.38
+  multiclass  200  mean -0.0031  median -0.0044  platt ahead on 25 of 41  raw p 0.056
+  multiclass  400  mean -0.0025  median -0.0031  platt ahead on 27 of 41  raw p 0.0039
+  multiclass  all  mean -0.0009  median -0.0006  platt ahead on 29 of 41  raw p 0.026
+Descriptive, raw p: temperature minus isotonic, ECE difference (negative: temperature ahead):
+  binary       50  mean -0.0176  median -0.0168  temperature ahead on 30 of 31  raw p 1.9e-09
+  binary      100  mean -0.0136  median -0.0141  temperature ahead on 29 of 31  raw p 4.7e-09
+  binary      200  mean -0.0081  median -0.0055  temperature ahead on 29 of 31  raw p 5.1e-08
+  binary      400  mean -0.0049  median -0.0040  temperature ahead on 26 of 31  raw p 0.00038
+  binary      all  mean -0.0009  median -0.0000  temperature ahead on 17 of 31  raw p 0.78
+  multiclass   50  mean -0.0171  median -0.0052  temperature ahead on 30 of 41  raw p 0.00032
+  multiclass  100  mean -0.0119  median -0.0084  temperature ahead on 33 of 41  raw p 1.2e-05
+  multiclass  200  mean -0.0062  median -0.0047  temperature ahead on 32 of 41  raw p 0.0002
+  multiclass  400  mean -0.0025  median -0.0026  temperature ahead on 30 of 41  raw p 0.016
+  multiclass  all  mean +0.0024  median +0.0003  temperature ahead on 20 of 41  raw p 0.085

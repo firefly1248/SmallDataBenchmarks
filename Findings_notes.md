@@ -255,7 +255,7 @@ FLAML scores like a booster tuned on log loss. The test separates it from neithe
 LightGBM nor XGBoost, however they are tuned. Against CatBoost the means coincide, but
 CatBoost wins on 85 of 131 datasets (Holm p 0.04, and 0.008 against CatBoost tuned on log
 loss): CatBoost wins more often, FLAML by more when it wins. On the 108 datasets of the
-all-model family of 190 pairs the same comparison does not separate (Holm p 0.70). Its ECE
+all-model family of 210 pairs the same comparison does not separate (Holm p 0.77). Its ECE
 over the 108 calibration datasets, 0.0418, sits with log-loss LightGBM (0.0402) and XGBoost
 (0.0409), above log-loss CatBoost (0.0378, raw p 0.035) and well under the PR AUC-tuned
 boosters (0.063-0.069). Its time is its budget, 44.8 h over the 131 datasets, against
@@ -402,10 +402,10 @@ pair with Holm correction, over the 108 datasets every model scores. One dataset
 one observation; the four folds of a dataset share their data and would inflate the
 sample fourfold.
 
-The family is 20 models, so 190 pairs. The three GridSearch baselines from
+The family is 21 models, so 210 pairs. The three GridSearch baselines from
 `compare_baseline_models.py` are left out of it: they are the same learners as their
 tuned entries, pairs between the two versions are not comparisons this report makes,
-and carrying them would widen the family to 253 pairs and weaken every verdict.
+and carrying them would widen the family to 276 pairs and weaken every verdict.
 
 Nemenyi's critical distance is not used. It compares average ranks, and a model's
 average rank moves when an unrelated model joins the comparison, so the verdict on a
@@ -417,20 +417,20 @@ stated rather than assumed.
 |---|---|---|---|---|---|
 | TabPFN-3 over AutoGluon | +0.0092 | 80 / 108 | 2e-08 | 2e-06 | separable |
 | AutoGluon over CatBoost | +0.0126 | 74 / 108 | 2e-05 | 0.002 | separable |
-| AutoGluon over MLJAR | +0.0123 | 80 / 108 | 3e-07 | 2e-05 | separable |
+| AutoGluon over MLJAR | +0.0123 | 80 / 108 | 3e-07 | 3e-05 | separable |
 | MLJAR over CatBoost | +0.0004 | 49 / 108 | 0.31 | 1 | not separable |
 | AutoGluon over LightAutoML | +0.0044 | 71 / 108 | 5e-04 | 0.03 | separable |
 | LightAutoML over FLAML | +0.0062 | 82 / 108 | 4e-06 | 3e-04 | separable |
 | LightAutoML over CatBoost | +0.0083 | 59 / 108 | 0.049 | 1 | not separable |
-| FLAML over CatBoost | +0.0021 | 35 / 108 | 0.017 | 0.70 | not separable |
-| TabFM over TabPFN-3 | +0.0039 | 74 / 108 | 1e-04 | 0.008 | separable |
-| TabFM over CatBoost | +0.0257 | 87 / 108 | 1e-12 | 1e-10 | separable |
-| TabPFN-3.5 over TabPFN-3 | +0.0037 | 72 / 108 | 2e-04 | 0.010 | separable |
-| TabPFN-3.5 over TabPFN-3.5-fast | +0.0017 | 66 / 108 | 0.002 | 0.10 | not separable |
-| TabPFN-3.5-fast over TabPFN-3 | +0.0020 | 67 / 108 | 0.026 | 0.98 | not separable |
+| FLAML over CatBoost | +0.0021 | 35 / 108 | 0.017 | 0.77 | not separable |
+| TabFM over TabPFN-3 | +0.0039 | 74 / 108 | 1e-04 | 0.009 | separable |
+| TabFM over CatBoost | +0.0257 | 87 / 108 | 1e-12 | 2e-10 | separable |
+| TabPFN-3.5 over TabPFN-3 | +0.0037 | 72 / 108 | 2e-04 | 0.011 | separable |
+| TabPFN-3.5 over TabPFN-3.5-fast | +0.0017 | 66 / 108 | 0.002 | 0.11 | not separable |
+| TabPFN-3.5-fast over TabPFN-3 | +0.0020 | 67 / 108 | 0.026 | 1 | not separable |
 | TabPFN-3.5 over TabFM | -0.0001 | 38 / 108 | 0.19 | 1 | not separable |
 | CatBoost over HistGradientBoosting | +0.0065 | 69 / 108 | 8e-05 | 0.005 | separable |
-| CatBoost over Random Forest | +0.0014 | 71 / 108 | 0.003 | 0.16 | not separable |
+| CatBoost over Random Forest | +0.0014 | 71 / 108 | 0.003 | 0.18 | not separable |
 | CatBoost over LightGBM Linear | -0.0009 | 54 / 108 | 0.64 | 1 | not separable |
 
 The AutoML rows replace the one that used to lead this table, MLJAR over TabFM at
@@ -443,11 +443,11 @@ the prior moved its mean by 0.0003 and took AutoGluon's wins over it from 71 to 
 108 (Holm p = 0.003). The AutoGluon re-run keeps the 74 and widens the gap.
 
 Gaps of 0.004 to 0.007, small enough to read as noise in a table of means, are
-consistent enough across datasets to survive correction for 190 comparisons.
+consistent enough across datasets to survive correction for 210 comparisons.
 CatBoost over Random Forest is the marginal case: separable at Holm p = 0.04 on the
 106 datasets of the previous version, not at 0.08 on these 108 with the corrected
 AutoML scores in the family, nor at 0.13 after CatBoost's re-run from the prior, nor
-at 0.16 once FLAML and LightAutoML joined it. A
+at 0.16 once FLAML and LightAutoML joined it, nor at 0.18 once the MLP joined. A
 verdict that one revision of the population flips was never more than borderline.
 
 Two rows show the correction doing opposite things to near-identical evidence.
@@ -466,7 +466,7 @@ TabPFN-3 shares the next one with TabICL and TabPFN-3.5-fast. No bar joins a
 foundation model to anything outside the family. AutoGluon shares no bar at all.
 LightAutoML shares one with CatBoost and MLJAR; FLAML shares bars with LightGBM, XGBoost
 and HistGradientBoosting but not with CatBoost. That is not a separation: the pair's own
-test gives Holm p 0.70, and no bar spans them because models ranked between them separate
+test gives Holm p 0.77, and no bar spans them because models ranked between them separate
 from one end.
 
 ## PR AUC cannot see calibration
@@ -476,7 +476,7 @@ is perfect by that measure whether its 0.9 means 0.9 or 0.6. Nothing in this
 benchmark read the probabilities themselves until now.
 
 Brier and top-label ECE over the stored out-of-fold predictions, 108 datasets
-scored by all twenty models that kept predictions. `ECE iso` and `ECE VA`
+scored by all twenty-one models that kept predictions. `ECE iso` and `ECE VA`
 are the same models after
 [post-hoc repair](#post-hoc-calibration-does-not-buy-the-gap-and-it-is-not-free).
 
@@ -492,6 +492,7 @@ are the same models after
 | TabPFN-3 | 0.8557 | 0.2127 | 0.0443 | 0.0390 | 0.0465 | 0.8403 | 0.8493 |
 | MLJAR | 0.8343 | 0.2172 | 0.0456 | 0.0397 | 0.0463 | 0.8192 | 0.8264 |
 | SVC | 0.8240 | 0.2350 | 0.0477 | 0.0436 | 0.0502 | 0.8052 | 0.8151 |
+| MLP | 0.8106 | 0.2451 | 0.0490 | 0.0500 | 0.0529 | 0.7902 | 0.7976 |
 | ResNet | 0.8211 | 0.2446 | 0.0512 | 0.0459 | 0.0515 | 0.8015 | 0.8099 |
 | XGBoost | 0.8294 | 0.2394 | 0.0627 | 0.0480 | 0.0552 | 0.8115 | 0.8203 |
 | LightGBM | 0.8311 | 0.2443 | 0.0674 | 0.0572 | 0.0587 | 0.8098 | 0.8166 |
@@ -672,7 +673,7 @@ these repaired figures in the fourth decimal. The gap that carries
 the claim is the 0.0069 between the best repaired classical model and the untreated
 foundation floor, not the tie at the line.
 
-*The ceiling costs ranking.* Isotonic loses PR AUC on all twenty, from -0.0120
+*The ceiling costs ranking.* Isotonic loses PR AUC on all twenty-one, from -0.0120
 (AutoGluon) to -0.0322 (SGD). CatBoost gives up 0.0213, fifteen times its 0.0014 lead
 over Random Forest. The loss is ties, not
 reordering: on the binary datasets isotonic maps whole score intervals onto one
@@ -682,15 +683,15 @@ positives and negatives end up sharing a value.
 *Venn-ABERS halves the ranking cost, and wins on binary data.* On the binary
 datasets, where it is the method as published, it keeps a median 31 % of a fold's
 distinct positive-class scores against isotonic's 8 %. Over all 108 datasets it gives
-back PR AUC accordingly: -0.0098 from raw on average against -0.0180, better than
-isotonic on all twenty models and on 106 of 108 datasets (Wilcoxon over datasets,
+back PR AUC accordingly: -0.0099 from raw on average against -0.0181, better than
+isotonic on all twenty-one models and on 106 of 108 datasets (Wilcoxon over datasets,
 averaged across models, p = 2e-18).
 
 On calibration the answer splits by task. On the 52 binary datasets Venn-ABERS beats
-isotonic on Brier for all twenty models and 38 of the 52 datasets (p = 7e-5), and
-is level on ECE (p = 0.5). On the 56 multiclass datasets, where it runs one class
-against the rest and is renormalised, it loses on both: ECE on all twenty models
-(p = 3e-6), Brier on seventeen (p = 0.004). Pooled, the two cancel on Brier and
+isotonic on Brier for all twenty-one models and 39 of the 52 datasets (p = 4e-5), and
+is level on ECE (p = 0.6). On the 56 multiclass datasets, where it runs one class
+against the rest and is renormalised, it loses on both: ECE on all twenty-one models
+(p = 4e-6), Brier on seventeen (p = 0.007). Pooled, the two cancel on Brier and
 leave an ECE deficit that belongs to the multiclass heuristic, not to the method.
 None of this moves the gap: the best classical ECE after Venn-ABERS is SVC at 0.0502,
 further from the untreated 0.0367 than after isotonic. The per-dataset table and these
@@ -1396,10 +1397,54 @@ failed every fit on `p2p-npl` until its feature names were made JSON-safe; only 
 changed. `dengue-mexico-deaths` has about 15 positives per outer test fold, so its PR AUC
 of 0.04 to 0.08 is mostly noise.
 
+## A plain MLP matched to ResNet scores 0.0095 lower, at two fifths of the CPU cost
+
+`mlp` is rtdl's `MLP.make_baseline` (Linear, ReLU, Dropout; no normalisation, no skips)
+in ResNet's training loop (AdamW, early stopping on log loss, 50 TPE trials) and ResNet's
+ranges: 1 to 8 layers in place of 1 to 8 blocks, width 64 to 512, same dropout, lr and weight
+decay. The ranges match in names, not capacity: at 8 x 512 the MLP has 1.85M parameters
+against ResNet's 4.22M, and it tunes 5 parameters against 7. Both ran on CPU with one
+torch thread per fit, so `resnet_cpu` is the control that removes the MPS-versus-CPU difference
+from the stored `resnet`. The stored ResNet and `resnet_cpu` differ by -0.0002 on average
+(sd 0.0147 per dataset), which is the re-run noise the MLP gap is read against.
+
+| over the 131 datasets | mean PR AUC | MLP ahead / behind | p |
+|---|---|---|---|
+| MLP | 0.8095 | | |
+| ResNet on CPU | 0.8191 | 48 / 79 | 3e-4 (primary test) |
+| ResNet, stored | 0.8193 | 52 / 75 | Holm 0.002 (family of two) |
+| Random Forest | 0.8320 | 56 / 72 | Holm 8e-4 (family of four) |
+| CatBoost | 0.8342 | 37 / 91 | Holm < 1e-4 |
+| Logistic Regression | 0.7684 | 85 / 46 | Holm < 1e-4 |
+
+The gap to ResNet on CPU is -0.0095 [-0.0166, -0.0040] (bootstrap over datasets). In the
+21-model critical-difference diagram the MLP shares a bar with ResNet, FLAML, SVC and
+HistGradientBoosting.
+
+The MLP does not lose for want of a larger learning rate: it picks lr >= 6.3e-4 in 27 % of
+folds, against 13 % for ResNet. `mlp_lr1e-2`, the same search with the lr bound raised to
+1e-2, was run on the 76 datasets where `mlp` picked such a rate at least once; it scores
+0.8186 against 0.8180 (+0.0007 [-0.0020, +0.0031], p 0.32), picks lr above 1e-3 in 172 of 304
+folds and moves no dataset by more than 0.05.
+
+Cost, over the same 131: 11.8 h for the MLP, 30.8 h for `resnet_cpu` (less two guard pauses),
+183.8 h for the stored ResNet, whose run carried a month of stolen cores. ResNet on CPU is
+six times cheaper than that run for the same score, part of it the cores and part the
+execution mode; this run cannot split the two.
+
+Calibration over the 108 datasets is descriptive. The MLP's raw ECE is 0.0490 against
+ResNet's 0.0512 (p 0.08), its Brier 0.2451 against 0.2446, and its mean absolute
+confidence gap 0.0194 against 0.0239 (p 0.03). Isotonic does not help it (0.0500) and
+Venn-ABERS hurts (0.0529), so it sits with SVC and ResNet in the middle of the table.
+Its PR AUC puts it between Logistic Regression and ResNet.
+
+The scripts are `scripts/mlp_vs_resnet.py`, `mlp_effect.py`, `mlp_lr_effect.py` and
+`mlp_best_params.py`; the results are `results/mlp_*.txt`.
+
 ## Cost does not track performance
 
 Total wall clock for the nested CV, against mean PR AUC over each model's own
-coverage. The CatBoost and TabPFN-3.5 rows cover 131 datasets rather than 146,
+coverage. The CatBoost, TabPFN-3.5, MLP and ResNet-on-CPU rows cover 131 datasets rather than 146,
 because runs now skip the UCI++ duplicates; over those same 131 the uniform-start
 CatBoost cost 73.7 h, the like-for-like number to compare it against. TabPFN-3 is the
 October re-time over 131; the other rows are the stored runs, several of which a quiet
@@ -1416,8 +1461,10 @@ machine [runs much faster](#re-run-one-job-at-a-time-tabpfn-3-costs-a-seventh-of
 | TabPFN-3.5-fast | 9.3 | 85 s | 0.8608 | 131 |
 | TabPFN-3 | 9.7 | 90 s | 0.8570 | 131 |
 | LightGBM | 11.3 | 118 s | 0.8345 | 146 |
+| MLP | 11.8 | 140 s | 0.8095 | 131 |
 | LightGBM-linear | 13.2 | 145 s | 0.8374 | 146 |
 | TabPFN-3.5 | 17.8 | 180 s | 0.8627 | 131 |
+| ResNet on CPU | 30.8 | 292 s | 0.8191 | 131 |
 | TabICL | 34.7 | 364 s | 0.8574 | 142 |
 | HistGradientBoosting | 36.5 | 384 s | 0.8303 | 146 |
 | CatBoost | 116.4 | 153 s | 0.8342 | 131 |

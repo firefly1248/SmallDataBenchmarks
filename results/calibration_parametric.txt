@@ -1,0 +1,193 @@
+Specified in mlp_calibration_plan.md before the run; that file is not committed (R5 waived), so nothing here is pre-registered.
+Holm family of 12, per experiment (B4's has 10, B5's 10). Calibrators are cross-fitted on three folds. Means beside medians where they differ.
+Platt and beta read the positive column on binary data; isotonic, Venn-ABERS and temperature read both columns, so float32 rows that
+do not sum to one can break ties differently from the positive column (see the tie-break control).
+
+Against results/calibration_repairs.csv (max absolute difference):
+  raw        rows 2268  prauc 0.00e+00  brier 0.00e+00  ece 0.00e+00
+  isotonic   rows 2268  prauc 0.00e+00  brier 0.00e+00  ece 0.00e+00
+  venn_abers rows 2268  prauc 0.00e+00  brier 0.00e+00  ece 0.00e+00
+
+Family: 21 models, 108 datasets (52 binary)
+
+Mean ece per model over the datasets (the extra source last):
+variant                              raw  isotonic  venn_abers   platt  temperature    beta
+model                                                                                      
+TabFM (zero-shot)                 0.0367    0.0362      0.0440  0.0382       0.0354  0.0381
+AutoGluon (sec=300)               0.0398    0.0393      0.0464  0.0405       0.0391  0.0398
+TabICL (GridSearch)               0.0405    0.0362      0.0470  0.0394       0.0347  0.0385
+FLAML (sec=300)                   0.0418    0.0424      0.0464  0.0463       0.0455  0.0434
+TabPFN-3.5-fast (GridSearch)      0.0427    0.0364      0.0467  0.0383       0.0413  0.0375
+TabPFN-3.5 (GridSearch)           0.0429    0.0363      0.0460  0.0389       0.0418  0.0377
+LightAutoML (sec=300)             0.0442    0.0396      0.0471  0.0418       0.0417  0.0402
+TabPFN-3 (GridSearch)             0.0443    0.0390      0.0465  0.0389       0.0419  0.0383
+MLJAR (sec=300)                   0.0456    0.0397      0.0463  0.0452       0.0477  0.0436
+SVC (GridSearch)                  0.0477    0.0436      0.0502  0.0446       0.0437  0.0449
+MLP (Optuna)                      0.0490    0.0500      0.0529  0.0473       0.0512  0.0466
+ResNet (Optuna)                   0.0512    0.0459      0.0515  0.0429       0.0487  0.0432
+XGBoost (Optuna)                  0.0627    0.0480      0.0552  0.0502       0.0522  0.0482
+LightGBM (Optuna)                 0.0674    0.0572      0.0587  0.0559       0.0604  0.0542
+CatBoost (Optuna)                 0.0685    0.0480      0.0553  0.0515       0.0556  0.0503
+Logistic Regression (GridSearch)  0.0732    0.0581      0.0599  0.0549       0.0687  0.0527
+HistGradientBoosting (Optuna)     0.0739    0.0508      0.0609  0.0539       0.0561  0.0509
+Random Forest (Optuna)            0.0747    0.0463      0.0519  0.0493       0.0459  0.0486
+LightGBM Linear (Optuna)          0.0756    0.0581      0.0630  0.0627       0.0705  0.0615
+TabNet (Optuna)                   0.0851    0.0593      0.0602  0.0516       0.0665  0.0534
+SGD (Optuna)                      0.1000    0.0640      0.0656  0.0735       0.0980  0.0653
+CatBoost log loss (Optuna)        0.0378    0.0386      0.0470  0.0409       0.0387  0.0416
+
+Mean prauc per model over the datasets (the extra source last):
+variant                              raw  isotonic  venn_abers   platt  temperature    beta
+model                                                                                      
+TabNet (Optuna)                   0.7529    0.7367      0.7451  0.7520       0.7533  0.7521
+SGD (Optuna)                      0.7837    0.7515      0.7618  0.7817       0.7818  0.7830
+Logistic Regression (GridSearch)  0.7838    0.7564      0.7661  0.7835       0.7833  0.7838
+MLP (Optuna)                      0.8106    0.7902      0.7976  0.8099       0.8106  0.8100
+ResNet (Optuna)                   0.8211    0.8015      0.8099  0.8207       0.8211  0.8206
+SVC (GridSearch)                  0.8240    0.8052      0.8151  0.8238       0.8240  0.8237
+HistGradientBoosting (Optuna)     0.8274    0.8094      0.8167  0.8274       0.8274  0.8271
+XGBoost (Optuna)                  0.8294    0.8115      0.8203  0.8294       0.8293  0.8294
+LightGBM (Optuna)                 0.8311    0.8098      0.8166  0.8311       0.8306  0.8310
+Random Forest (Optuna)            0.8325    0.8194      0.8256  0.8321       0.8327  0.8321
+CatBoost (Optuna)                 0.8339    0.8126      0.8223  0.8338       0.8341  0.8343
+MLJAR (sec=300)                   0.8343    0.8192      0.8264  0.8342       0.8342  0.8342
+LightGBM Linear (Optuna)          0.8348    0.8061      0.8166  0.8348       0.8347  0.8347
+FLAML (sec=300)                   0.8360    0.8207      0.8279  0.8356       0.8361  0.8356
+LightAutoML (sec=300)             0.8422    0.8285      0.8358  0.8420       0.8422  0.8420
+AutoGluon (sec=300)               0.8465    0.8345      0.8412  0.8464       0.8465  0.8465
+TabPFN-3 (GridSearch)             0.8557    0.8403      0.8493  0.8552       0.8557  0.8553
+TabICL (GridSearch)               0.8574    0.8422      0.8508  0.8572       0.8573  0.8572
+TabPFN-3.5-fast (GridSearch)      0.8577    0.8438      0.8518  0.8577       0.8578  0.8576
+TabPFN-3.5 (GridSearch)           0.8595    0.8463      0.8542  0.8593       0.8595  0.8592
+TabFM (zero-shot)                 0.8596    0.8473      0.8543  0.8597       0.8597  0.8595
+CatBoost log loss (Optuna)        0.8338    0.8196      0.8260  0.8333       0.8339  0.8334
+
+Mean brier per model over the datasets (the extra source last):
+variant                              raw  isotonic  venn_abers   platt  temperature    beta
+model                                                                                      
+TabFM (zero-shot)                 0.1881    0.1922      0.1938  0.1902       0.1888  0.1909
+TabICL (GridSearch)               0.1905    0.1957      0.1968  0.1922       0.1904  0.1930
+AutoGluon (sec=300)               0.2033    0.2071      0.2081  0.2059       0.2052  0.2057
+TabPFN-3.5 (GridSearch)           0.2103    0.1933      0.1939  0.1887       0.2111  0.1893
+TabPFN-3 (GridSearch)             0.2127    0.2015      0.2014  0.1971       0.2139  0.1977
+TabPFN-3.5-fast (GridSearch)      0.2129    0.1968      0.1976  0.1929       0.2142  0.1935
+LightAutoML (sec=300)             0.2129    0.2156      0.2156  0.2131       0.2124  0.2133
+FLAML (sec=300)                   0.2159    0.2220      0.2228  0.2204       0.2195  0.2208
+MLJAR (sec=300)                   0.2172    0.2181      0.2194  0.2197       0.2205  0.2188
+SVC (GridSearch)                  0.2350    0.2396      0.2387  0.2364       0.2351  0.2358
+CatBoost (Optuna)                 0.2394    0.2324      0.2340  0.2324       0.2331  0.2326
+XGBoost (Optuna)                  0.2394    0.2387      0.2379  0.2341       0.2362  0.2344
+Random Forest (Optuna)            0.2410    0.2297      0.2315  0.2303       0.2310  0.2301
+LightGBM (Optuna)                 0.2443    0.2439      0.2449  0.2392       0.2433  0.2402
+ResNet (Optuna)                   0.2446    0.2453      0.2449  0.2396       0.2456  0.2401
+MLP (Optuna)                      0.2451    0.2556      0.2515  0.2507       0.2492  0.2492
+LightGBM Linear (Optuna)          0.2457    0.2418      0.2437  0.2401       0.2468  0.2414
+HistGradientBoosting (Optuna)     0.2526    0.2391      0.2437  0.2376       0.2435  0.2382
+Logistic Regression (GridSearch)  0.3084    0.2950      0.2913  0.2961       0.3093  0.2953
+TabNet (Optuna)                   0.3238    0.3069      0.3038  0.3026       0.3120  0.3034
+SGD (Optuna)                      0.3254    0.3059      0.3026  0.3132       0.3324  0.3058
+CatBoost log loss (Optuna)        0.2172    0.2214      0.2229  0.2198       0.2188  0.2198
+
+Best repaired classical model's ECE against raw TabFM (0.0367):
+  raw TabFM recomputed: 0.0367
+  isotonic    SVC (GridSearch)                    0.0436
+  venn_abers  SVC (GridSearch)                    0.0502
+  platt       ResNet (Optuna)                     0.0429
+  temperature SVC (GridSearch)                    0.0437
+  beta        ResNet (Optuna)                     0.0432
+
+PR AUC change from raw, mean over (model, dataset):
+  isotonic    binary -0.0296  multiclass -0.0075
+  venn_abers  binary -0.0178  multiclass -0.0026
+  platt       binary -0.0004  multiclass -0.0003
+  temperature binary -0.0001  multiclass -0.0001
+  beta        binary -0.0004  multiclass -0.0002
+Binary PR AUC of Platt, temperature and beta against raw (pairs with |change| > 1e-9, max |change|); temperature reads both columns, Platt and beta one:
+  platt       38 of 1092 pairs, on 15 datasets, max 8.73e-02
+  temperature 76 of 1092 pairs, on 33 datasets, max 6.03e-02
+  beta        37 of 1092 pairs, on 16 datasets, max 8.70e-02
+
+Holm family of 12: calibrator minus isotonic, mean over datasets of the model-averaged difference (negative = calibrator better):
+  platt ece binary             -0.0007  median -0.0003  calibrator ahead on 27/52  raw p 0.59  Holm p 0.59
+  platt ece multiclass         +0.0035  median +0.0020  calibrator ahead on 17/56  raw p 0.014  Holm p 0.096
+  platt brier binary           -0.0030  median -0.0015  calibrator ahead on 32/52  raw p 0.011  Holm p 0.091
+  platt brier multiclass       -0.0012  median -0.0007  calibrator ahead on 37/56  raw p 0.024  Holm p 0.12
+  temperature ece binary       +0.0069  median +0.0031  calibrator ahead on 14/52  raw p 0.0014  Holm p 0.015
+  temperature ece multiclass   +0.0039  median +0.0017  calibrator ahead on 15/56  raw p 0.00054  Holm p 0.0065
+  temperature brier binary     +0.0073  median +0.0018  calibrator ahead on 21/52  raw p 0.02  Holm p 0.12
+  temperature brier multiclass +0.0003  median -0.0006  calibrator ahead on 34/56  raw p 0.18  Holm p 0.35
+  beta ece binary              -0.0022  median -0.0021  calibrator ahead on 31/52  raw p 0.02  Holm p 0.12
+  beta ece multiclass          +0.0023  median +0.0014  calibrator ahead on 19/56  raw p 0.11  Holm p 0.32
+  beta brier binary            -0.0029  median -0.0019  calibrator ahead on 35/52  raw p 0.0018  Holm p 0.018
+  beta brier multiclass        -0.0016  median -0.0009  calibrator ahead on 42/56  raw p 0.0018  Holm p 0.018
+Descriptive, against Venn-ABERS (raw p):
+  platt ece binary     -0.0010  p 0.46
+  platt ece multiclass -0.0079  p 1.1e-07
+  platt brier binary     -0.0007  p 0.33
+  platt brier multiclass -0.0036  p 3.3e-06
+  temperature ece binary     +0.0066  p 0.0026
+  temperature ece multiclass -0.0075  p 0.0025
+  temperature brier binary     +0.0096  p 0.00056
+  temperature brier multiclass -0.0020  p 0.02
+  beta ece binary     -0.0025  p 0.0017
+  beta ece multiclass -0.0091  p 2.9e-08
+  beta brier binary     -0.0006  p 0.09
+  beta brier multiclass -0.0039  p 5e-09
+
+Temperature search on a bound, family models: 94 lower and 45 upper of 9072 outer folds, on 21 datasets; by model:
+                                  t_low  t_high
+model                                          
+AutoGluon (sec=300)                   4       0
+CatBoost (Optuna)                     4       0
+FLAML (sec=300)                      10       0
+HistGradientBoosting (Optuna)         1       0
+LightAutoML (sec=300)                 1       0
+LightGBM (Optuna)                     9       5
+LightGBM Linear (Optuna)              7       6
+Logistic Regression (GridSearch)      1       0
+MLJAR (sec=300)                       4       3
+MLP (Optuna)                          0       1
+Random Forest (Optuna)                8       0
+ResNet (Optuna)                       3       0
+SGD (Optuna)                          0      11
+TabFM (zero-shot)                    15       0
+TabICL (GridSearch)                   3       0
+TabNet (Optuna)                       0      17
+TabPFN-3 (GridSearch)                 2       0
+TabPFN-3.5 (GridSearch)               7       1
+TabPFN-3.5-fast (GridSearch)          9       1
+XGBoost (Optuna)                      6       0
+Platt and beta class fits with a slope at its lower bound 0 (the map is flat in that class score): beta 5597 of 28308, platt 575 of 28308
+
+Tie-break control (B3). Binary, max |tie-break minus raw| and pairs above 1e-6:
+  isotonic    max 1.19e-02  above 1e-6: 2 (TabFM (zero-shot) / phoneme, TabNet (Optuna) / glioma16)
+  venn_abers  max 1.19e-02  above 1e-6: 8 (TabFM (zero-shot) / ionosphere, TabFM (zero-shot) / magic, TabFM (zero-shot) / phoneme, TabFM (zero-shot) / spambase, TabNet (Optuna) / glioma16, TabNet (Optuna) / magic, TabNet (Optuna) / ringnorm, TabNet (Optuna) / seismic-bumps)
+  platt       max 0.00e+00  above 1e-6: 0
+  temperature max 2.38e-02  above 1e-6: 46 (TabFM (zero-shot) / autoUniv-au1-1000, TabFM (zero-shot) / banana, TabFM (zero-shot) / bank-marketing, TabFM (zero-shot) / bank-marketing-full, TabFM (zero-shot) / bupa, TabFM (zero-shot) / climate-simulation-craches, TabFM (zero-shot) / hill-valley-without-noise, TabFM (zero-shot) / indian-liver-patient, TabFM (zero-shot) / ionosphere, TabFM (zero-shot) / magic, TabFM (zero-shot) / mammographic-mass, TabFM (zero-shot) / monks3, TabFM (zero-shot) / phoneme, TabFM (zero-shot) / seismic-bumps, TabFM (zero-shot) / spambase, TabFM (zero-shot) / statlog-german-credit, TabFM (zero-shot) / thoracic-surgery, TabFM (zero-shot) / thyroid-sick-euthyroid, TabFM (zero-shot) / wilt, TabICL (GridSearch) / monks3, TabICL (GridSearch) / spambase, TabNet (Optuna) / autoUniv-au1-1000, TabNet (Optuna) / blogger, TabNet (Optuna) / climate-simulation-craches, TabNet (Optuna) / colon32, TabNet (Optuna) / eeg-eye-state, TabNet (Optuna) / glioma16, TabNet (Optuna) / hepatitis, TabNet (Optuna) / hill-valley-with-noise, TabNet (Optuna) / hill-valley-without-noise, TabNet (Optuna) / magic, TabNet (Optuna) / mammographic-mass, TabNet (Optuna) / ringnorm, TabNet (Optuna) / seismic-bumps, TabNet (Optuna) / statlog-heart, TabPFN-3 (GridSearch) / blood-transfusion-service, TabPFN-3 (GridSearch) / mammographic-mass, TabPFN-3 (GridSearch) / monks3, TabPFN-3 (GridSearch) / spambase, TabPFN-3.5 (GridSearch) / bank-marketing-full, TabPFN-3.5 (GridSearch) / habermans-survival, TabPFN-3.5 (GridSearch) / mammographic-mass, TabPFN-3.5 (GridSearch) / monks3, TabPFN-3.5-fast (GridSearch) / blood-transfusion-service, TabPFN-3.5-fast (GridSearch) / mammographic-mass, TabPFN-3.5-fast (GridSearch) / monks3)
+  beta        max 0.00e+00  above 1e-6: 0
+The binary differences come from float32 rows with a saturated positive column and a column 0 that still separates them: the maps that read both columns order those ties by column 0.
+Multiclass, share of the PR AUC loss that the tie-break recovers, sum(tie-break - calibrated) / sum(raw - calibrated) over datasets with a loss (isotonic and Venn-ABERS only: the losses of the others are about 1e-4, so their shares are ratios of noise):
+                                 isotonic         venn_abers        
+                                    share no loss      share no loss
+model                                                               
+AutoGluon (sec=300)                 0.833       9      0.205      15
+CatBoost (Optuna)                   0.829       5      0.489      16
+FLAML (sec=300)                     0.745      10      0.452      10
+HistGradientBoosting (Optuna)       0.806       6      0.345       9
+LightAutoML (sec=300)               0.833       7      0.199      14
+LightGBM (Optuna)                   0.782       3      0.648      13
+LightGBM Linear (Optuna)            0.700       3      0.412       7
+Logistic Regression (GridSearch)    0.826      10      0.757      19
+MLJAR (sec=300)                     0.759       5      0.226      18
+MLP (Optuna)                        0.615       5      0.256      12
+Random Forest (Optuna)              0.779       8      0.195      20
+ResNet (Optuna)                     0.763       5      0.144      10
+SGD (Optuna)                        0.785       5      0.637      18
+SVC (GridSearch)                    0.690       4      0.412      21
+TabFM (zero-shot)                   0.882       8      0.400      22
+TabICL (GridSearch)                 0.780       3      0.178       9
+TabNet (Optuna)                     0.685       5      0.278      21
+TabPFN-3 (GridSearch)               0.773       4      0.361      10
+TabPFN-3.5 (GridSearch)             0.757       5      0.033      10
+TabPFN-3.5-fast (GridSearch)        0.772       3      0.116       6
+XGBoost (Optuna)                    0.704       3      0.333      10

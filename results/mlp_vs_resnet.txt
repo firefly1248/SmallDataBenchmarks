@@ -1,0 +1,53 @@
+Primary: mlp (a) against resnet_cpu (b); bootstrap CI over datasets, Wilcoxon raw p
+                       comparison  datasets  mean_a  mean_b    diff   ci_lo   ci_hi      p  a_ahead  b_ahead  separable
+           mlp vs resnet_cpu, 131       131  0.8095  0.8191 -0.0095 -0.0166 -0.0040 0.0003       48       79       True
+mlp vs resnet_cpu, 128 figure set       128  0.8051  0.8149 -0.0098 -0.0168 -0.0040 0.0003       46       79       True
+mlp vs resnet_cpu, 16 categorical        16  0.4635  0.4752 -0.0117 -0.0232 -0.0023 0.0507        5       11      False
+   mlp vs resnet_cpu, <= 535 rows        43  0.8015  0.8124 -0.0109 -0.0206 -0.0020 0.0176       13       29       True
+
+Noise floor, resnet_cpu minus resnet over 131 datasets: mean -0.0002, sd 0.0147, median |diff| 0.0019, 90th pct |diff| 0.0105
+
+Secondary (Holm over these two; ece/brier/gap p raw, descriptive):
+                           0                     1
+comparison     mlp vs resnet  resnet_cpu vs resnet
+datasets                 131                   131
+prauc_base            0.8193                0.8193
+prauc_variant         0.8095                0.8191
+ahead                     52                    68
+behind                    75                    58
+p_raw                 0.0008                0.5788
+hours_base          183.8142              183.8142
+hours_variant        11.8075               30.7782
+ece_base              0.0512                0.0512
+ece_variant            0.049                0.0511
+ece_p                 0.0796                0.8734
+brier_base            0.2446                0.2446
+brier_variant         0.2451                0.2439
+brier_p               0.9462                0.3643
+gap_base              0.0239                0.0239
+gap_variant           0.0194                0.0245
+gap_p                 0.0293                0.3132
+p_holm                0.0017                0.5788
+
+Picks over 4 outer folds x 131 datasets (descriptive):
+                      mlp  resnet_cpu      resnet
+lr >= 6.3e-4        0.265       0.126       0.115
+lr > 7e-4           0.208       0.099       0.082
+lr <= 1.6e-5        0.021       0.074       0.099
+depth 7-8           0.156       0.256       0.261
+median params  311681.000  559523.000  615841.000
+depth 1            77.000      66.000      60.000
+depth 2            82.000      61.000      52.000
+depth 3           101.000      56.000      63.000
+depth 4            69.000      67.000      67.000
+depth 5            75.000      86.000      81.000
+depth 6            38.000      54.000      64.000
+depth 7            54.000      61.000      65.000
+depth 8            28.000      73.000      72.000
+
+Hours over the 131 (resnet_cpu without the two pauses):
+               total h  median min/dataset
+mlp              11.81                2.33
+resnet_cpu       30.78                4.87
+resnet          183.81               36.58
+random_forest     7.05                1.73

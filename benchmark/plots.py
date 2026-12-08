@@ -33,6 +33,7 @@ MODEL_LABELS: dict[str, str] = {
     "lgbm_linear":    "LightGBM Linear (Optuna)",
     "hgb":            "HistGradientBoosting (Optuna)",
     "resnet":         "ResNet (Optuna)",
+    "mlp":            "MLP (Optuna)",
     "tabnet":         "TabNet (Optuna)",
     "tabpfn3":        "TabPFN-3 (GridSearch)",
     "tabpfn35":       "TabPFN-3.5 (GridSearch)",

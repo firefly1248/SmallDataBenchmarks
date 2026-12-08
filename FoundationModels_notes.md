@@ -27,7 +27,7 @@ part of a historical comparison, and the reason is in
    (Holm p = 0.01, 72 wins of 108), and it takes 17.8 h against TabPFN-3's 9.7 h,
    re-timed one job at a time.
 3. The **fast variant halves the cost of full 3.5** for 0.0019 of mean PR AUC, which the
-   test cannot separate from full 3.5 (Holm p = 0.10). It is the cheapest way into
+   test cannot separate from full 3.5 (Holm p = 0.11). It is the cheapest way into
    the top tier on a CPU.
 4. What separates them otherwise is **coverage**. Every TabPFN version scores each
    dataset it is given; TabFM drops 20 and TabICL 4 to hard limits.
@@ -257,7 +257,7 @@ The paired test separates 3.5 from v3 (Holm p = 0.01, 72 wins of 108).
 
 The fast variant is a separate smaller model, not a mode of 3.5. It halves the cost
 again and gives up 0.0019 of mean PR AUC, which the test cannot separate from full
-3.5 (Holm p = 0.10) — though 3.5 does win 66 of the 108 head-to-head, so the
+3.5 (Holm p = 0.11) — though 3.5 does win 66 of the 108 head-to-head, so the
 ordering is probably real and merely small.
 
 Against TabFM the new model is an exact tie on means (-0.0001) while winning only

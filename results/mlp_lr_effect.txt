@@ -1,0 +1,13 @@
+PR AUC over the 76: 0.8186 vs 0.8180  diff +0.0007 [-0.0020, +0.0031]  median +0.0000  ahead 41 behind 35  p 0.32
+Hours: mlp_lr1e-2 5.17 (less the guard pause), mlp 7.10
+Calibration on the 60 calibration datasets among them (descriptive): ECE 0.0325 vs 0.0364, Brier 0.2236 vs 0.2244
+
+Picked lr over 304 outer folds, quartiles: mlp_lr1e-2 0.00046 / 0.0013 / 0.0035, mlp 0.00021 / 0.00058 / 0.00077
+Folds where mlp_lr1e-2 picked lr > 1e-3: 172 of 304
+By the number of folds with lr > 1e-3 (mean PR AUC difference):
+  0 of 4:  11 datasets  +0.0085  ahead 9 behind 2
+  1 of 4:  12 datasets  -0.0048  ahead 5 behind 7
+  2 of 4:  17 datasets  +0.0008  ahead 11 behind 6
+  3 of 4:  18 datasets  +0.0005  ahead 6 behind 12
+  4 of 4:  18 datasets  -0.0005  ahead 10 behind 8
+Largest differences: habermans-survival -0.0474, robot-failure-lp4 +0.0374, hill-valley-with-noise +0.0308, blogger +0.0300, breast-cancer-wisconsin -0.0282, autoUniv-au7-cpd1-500 -0.0265

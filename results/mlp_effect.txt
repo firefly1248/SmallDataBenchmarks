@@ -1,0 +1,57 @@
+Anchor on 131: ResNet 0.8193 vs Random Forest 0.832, 58 ahead, 70 behind, raw p 0.0523 (as published)
+Anchor on 108: ResNet 0.8211 vs Random Forest 0.8325, 44 ahead, 62 behind, raw p 0.026 (as published)
+
+PR AUC, MLP (variant) against each base; 131: Holm over the four, 108: raw p only
+-- 131
+                comparison  datasets  prauc_variant  prauc_base  ahead  behind  p_raw  p_holm
+             MLP vs ResNet       131         0.8095      0.8193     52      75 0.0008  0.0008
+      MLP vs Random Forest       131         0.8095      0.8320     56      72 0.0004  0.0008
+           MLP vs CatBoost       131         0.8095      0.8342     37      91 0.0000  0.0000
+MLP vs Logistic Regression       131         0.8095      0.7684     85      46 0.0000  0.0000
+-- 108
+                comparison  datasets  prauc_variant  prauc_base  ahead  behind  p_raw  p_holm
+             MLP vs ResNet       108         0.8106      0.8211     45      62 0.0020     NaN
+      MLP vs Random Forest       108         0.8106      0.8325     45      61 0.0005     NaN
+           MLP vs CatBoost       108         0.8106      0.8339     29      77 0.0000     NaN
+MLP vs Logistic Regression       108         0.8106      0.7838     68      40 0.0006     NaN
+
+Mean PR AUC:
+        mlp  resnet  resnet_cpu  random_forest  catboost  logreg  tabnet
+131  0.8095  0.8193      0.8191         0.8320    0.8342  0.7684  0.7428
+108  0.8106  0.8211      0.8209         0.8325    0.8339  0.7838  0.7529
+
+Hours over the 131 (stored wall-clock time):
+               total h  median min  x Random Forest  x ResNet
+mlp              11.81        2.33             1.67      0.06
+resnet          183.81       36.58            26.07      1.00
+resnet_cpu       30.78        4.87             4.37      0.17
+random_forest     7.05        1.73             1.00      0.04
+catboost        116.40        2.56            16.51      0.63
+logreg            5.40        0.23             0.77      0.03
+tabnet          398.30       40.58            56.49      2.17
+
+Calibration on the 108, MLP against ResNet (raw p, descriptive): ECE 0.0490 vs 0.0512 (p 0.08), Brier 0.2451 vs 0.2446 (p 0.95), |gap| 0.0194 vs 0.0239 (p 0.029)
+MLP ECE raw / isotonic / Venn-ABERS: 0.0490 / 0.0500 / 0.0529; ResNet (published table): 0.0512 / 0.0459 / 0.0515
+
+Descriptive breakdowns over the 131 (mean PR AUC difference, datasets):
+  binary                       n= 56  MLP - RF -0.0171  MLP - ResNet -0.0144
+  3+ classes                   n= 75  MLP - RF -0.0265  MLP - ResNet -0.0063
+  rows low (50-540)            n= 44  MLP - RF -0.0266  MLP - ResNet -0.0088
+  rows mid (554-2800)          n= 44  MLP - RF -0.0219  MLP - ResNet -0.0166
+  rows high (2859-10000)       n= 43  MLP - RF -0.0189  MLP - ResNet -0.0038
+
+Tuned depth, counts over 4 outer folds x 131:
+   mlp n_layers  resnet n_blocks
+1            77               60
+2            82               52
+3           101               63
+4            69               67
+5            75               81
+6            38               64
+7            54               65
+8            28               72
+Share of tuned lr above 7e-4, mlp: 0.208
+Share of tuned lr above 7e-4, resnet: 0.082
+
+MLP ahead of Random Forest by more than 0.02 (9): balance-scale +0.075, blood-transfusion-service +0.063, plant-species-leaves-shape +0.053, statlog-vehicle-silhouettes +0.042, wilt +0.036, wholesale-region +0.035, vertebra-column-2c +0.029, kr-vs-k +0.022, eeg-eye-state +0.022
+Random Forest ahead by more than 0.02 (39): madelon -0.299, wine-quality-5class -0.180, micro-mass-mixed-spectra -0.174, autoUniv-au4-2500 -0.167, hayes-roth -0.163, autoUniv-au6-cd1-400 -0.161, autoUniv-au7-cpd1-500 -0.154, artificial-characters -0.144, autoUniv-au7-700 -0.117, autoUniv-au6-1000 -0.114, thyroid-sick-euthyroid -0.111, molecular-promotor-gene -0.107, autoUniv-au7-300-drift-au7-cpd1-800 -0.103, localization-for-person-activity -0.102, autoUniv-au6-250-drift-au6-cd1-500 -0.101, bank-marketing -0.093, hill-valley-without-noise -0.091, robot-failure-lp5 -0.085, robot-failure-lp1 -0.083, teaching-assistant-evaluation -0.071, bank-marketing-full -0.071, blogger -0.059, phoneme -0.056, volcanoes-a1 -0.056, hill-valley-with-noise -0.052, walking-activity -0.050, ozone-onehr -0.047, yeast-4class -0.045, robot-failure-lp4 -0.038, planning-relax -0.036, molecular-splice-junction -0.035, indian-liver-patient -0.035, statlog-german-credit -0.031, arcene -0.025, movement-libras -0.024, thoracic-surgery -0.023, spectf-heart -0.023, contraceptive-method-choice -0.023, robot-nav-sensor-readings-24 -0.022
