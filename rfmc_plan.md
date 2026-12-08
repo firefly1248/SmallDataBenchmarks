@@ -154,3 +154,7 @@ Findings, README and the cost row follow, each with the owner's approval.
 - `selection="ensemble"`, `featImportanceMC` and threshold tuning.
 - Merging forests and incremental training.
 - A package-defaults key: tuned against tuned answers the question.
+
+## Deviations
+
+- The repairs of `rfmc` are computed in `scripts/rfmc_effect.py` and written to `results/rfmc_effect.csv`, not through an extra-sources option in `scripts/calibration_repairs.py`. The published population and repair table stay untouched either way.
