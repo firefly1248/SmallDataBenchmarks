@@ -1,0 +1,383 @@
+Pre-registered in calibration_strict_split_plan.md (commit d1880ce); deviations from it are listed under "Deviations".
+Test rows are disjoint from A (training) and C (calibration); the calibrator sees only the class scores of the model it corrects.
+Primary metric: Brier (sums over both classes). ECE and every other metric are descriptive; S2 gives the bias of the binned estimators.
+Differences are calibrated minus reference unless stated: negative means the calibrator is better. "level": the whole 95 % bootstrap
+interval of the mean difference lies within +-0.002. Wilcoxon over datasets, per-dataset mean over the models of the family.
+
+Primary blocks finished: [1, 2]. Populations: primary c_min >= 50 89 datasets (41 binary, 48 multiclass); all 108; c_min >= 100 72; c_min >= 400 41.
+|C| over the 108 (min over folds and splits, block 1): quartiles 67 / 192 / 799, min 9, max 1875.
+Exclusions: none.
+Deviations: G2 recomputation fix (B4 PARALLEL table extended) and a float64 cast in the G4 audit, both after commit 1; see Deviations in calibration_strict_split_plan.md. Gates: G0 pass (raw_full ECE equals B2, max diff 1e-16; xgboost_logloss and lgbm_logloss have no B2 rows, labels checked on 108). G1 pass (5 datasets, max diff 7e-16; resnet and mlp 0). G2 pass (5 datasets, all splits and folds; 0 against B4 for the boosters, random_forest, svc and the log-loss twins; resnet 3.0e-07 against stored B4, mlp 1.2e-07 by recomputation, both reported). G3 pass (34 new tests; full suite 332 passed before the runs). G4 pass (20 cells, 1e-9). Waves: 1, 2 and 3 complete (8 models, 108 datasets, no exclusions); S1 complete (32 model-dataset pairs); wave 5 complete (resnet and mlp, 108 datasets each).
+
+Family P (Holm over 8): Brier, primary population, mean over catboost, xgboost, lgbm
+  P1/P2 platt - raw_A binary                 n  41  mean -0.0225 [-0.0327, -0.0141]  HL -0.0166 [-0.0250, -0.0088]  median -0.0100  ahead 41  raw p 9.1e-13  Holm p 7.3e-12
+  P1/P2 platt - raw_A multiclass             n  48  mean -0.0106 [-0.0149, -0.0068]  HL -0.0076 [-0.0124, -0.0040]  median -0.0051  ahead 42  raw p 6.3e-09  Holm p 3.8e-08
+  P3/P4 isotonic - raw_A binary              n  41  mean -0.0162 [-0.0265, -0.0081]  HL -0.0099 [-0.0175, -0.0027]  median -0.0031  ahead 30  raw p 0.00013  Holm p 0.00013
+  P3/P4 isotonic - raw_A multiclass          n  48  mean -0.0065 [-0.0102, -0.0034]  HL -0.0043 [-0.0074, -0.0016]  median -0.0018  ahead 36  raw p 1.2e-05  Holm p 3.7e-05
+  P5/P6 temperature - raw_A binary           n  41  mean -0.0128 [-0.0219, -0.0057]  HL -0.0054 [-0.0104, -0.0031]  median -0.0043  ahead 40  raw p 1.8e-12  Holm p 1.3e-11
+  P5/P6 temperature - raw_A multiclass       n  48  mean -0.0073 [-0.0110, -0.0042]  HL -0.0040 [-0.0069, -0.0020]  median -0.0021  ahead 39  raw p 1.5e-08  Holm p 7.3e-08
+  P7/P8 platt - isotonic binary              n  41  mean -0.0063 [-0.0087, -0.0040]  HL -0.0062 [-0.0087, -0.0037]  median -0.0051  ahead 36  raw p 4.4e-07  Holm p 1.8e-06
+  P7/P8 platt - isotonic multiclass          n  48  mean -0.0041 [-0.0061, -0.0023]  HL -0.0029 [-0.0052, -0.0017]  median -0.0026  ahead 40  raw p 2.2e-05  Holm p 4.4e-05
+
+Family K (Holm over 4): Brier, primary population, mean over the boosters with a log-loss twin; PR AUC-tuned A-model + calibrator on C minus the twin's raw_full
+  platt on C - twin raw_full binary          n  41  mean +0.0041 [+0.0016, +0.0066]  HL +0.0042 [+0.0023, +0.0060]  median +0.0032  ahead 5  raw p 3.3e-05  Holm p 9.8e-05
+  crossfit_platt - twin raw_full binary      n  41  mean -0.0010 [-0.0038, +0.0014]  HL -0.0001 [-0.0012, +0.0012]  median -0.0004  ahead 22  raw p 0.84  Holm p 1
+  platt on C - twin raw_full multiclass      n  48  mean +0.0070 [+0.0044, +0.0104]  HL +0.0048 [+0.0028, +0.0083]  median +0.0025  ahead 3  raw p 6.2e-11  Holm p 2.5e-10
+  crossfit_platt - twin raw_full multiclass  n  48  mean +0.0011 [-0.0007, +0.0029]  HL +0.0001 [-0.0007, +0.0010]  median -0.0000  ahead 25  raw p 0.86  Holm p 1
+Descriptive next to K:
+  platt on C - twin raw_A binary             n  41  mean +0.0001 [-0.0021, +0.0023]  HL +0.0004 [-0.0005, +0.0016]  median +0.0002  ahead 18  raw p 0.4
+  twin temperature - twin raw_full binary    n  41  mean +0.0041 [+0.0025, +0.0061]  HL +0.0031 [+0.0019, +0.0047]  median +0.0024  ahead 5  raw p 6.5e-08
+  PR AUC platt - twin raw_full binary        n  41  mean -0.0018 [-0.0057, +0.0030]  HL -0.0036 [-0.0060, -0.0019]  median -0.0035  ahead 36  raw p 0.00032
+  platt on C - twin raw_A multiclass         n  48  mean -0.0004 [-0.0017, +0.0009]  HL -0.0004 [-0.0017, +0.0002]  median -0.0001  ahead 25  raw p 0.3 LEVEL
+  twin temperature - twin raw_full multiclass n  48  mean +0.0073 [+0.0047, +0.0111]  HL +0.0062 [+0.0029, +0.0079]  median +0.0029  ahead 3  raw p 6.4e-12
+  PR AUC platt - twin raw_full multiclass    n  48  mean -0.0052 [-0.0080, -0.0029]  HL -0.0030 [-0.0059, -0.0013]  median -0.0018  ahead 41  raw p 2.9e-09
+
+Family Q (Holm over 2): size sweep, all-sizes population (about n_rows >= 2,100, so a small C on a large dataset): OLS slope on log2(n_c) of (platt - isotonic) Brier, per dataset
+  slope binary                               n  16  mean +0.0020 [+0.0007, +0.0032]  HL +0.0020 [+0.0007, +0.0035]  median +0.0024  ahead 5  raw p 0.011  Holm p 0.022  (negative: Platt gains on isotonic as C grows)
+  slope multiclass                           n  25  mean -0.0008 [-0.0037, +0.0019]  HL -0.0004 [-0.0030, +0.0023]  median +0.0000  ahead 12  raw p 0.85  Holm p 0.85  (negative: Platt gains on isotonic as C grows)
+
+=== Descriptive from here: no tests are pre-specified for what follows ===
+
+Other metrics, P-type contrasts (mean over the three boosters, primary population):
+  ece platt - raw_A binary                   n  41  mean -0.0287 [-0.0439, -0.0169]  HL -0.0176 [-0.0291, -0.0117]  median -0.0157  ahead 37  raw p 3.4e-10
+  ece platt - raw_A multiclass               n  48  mean -0.0116 [-0.0199, -0.0046]  HL -0.0087 [-0.0162, -0.0032]  median -0.0071  ahead 33  raw p 0.0034
+  ece isotonic - raw_A binary                n  41  mean -0.0235 [-0.0381, -0.0122]  HL -0.0120 [-0.0232, -0.0065]  median -0.0101  ahead 32  raw p 5.8e-06
+  ece isotonic - raw_A multiclass            n  48  mean -0.0138 [-0.0217, -0.0069]  HL -0.0074 [-0.0146, -0.0040]  median -0.0064  ahead 36  raw p 2.3e-05
+  ece temperature - raw_A binary             n  41  mean -0.0242 [-0.0386, -0.0131]  HL -0.0119 [-0.0215, -0.0083]  median -0.0104  ahead 41  raw p 9.1e-13
+  ece temperature - raw_A multiclass         n  48  mean -0.0162 [-0.0240, -0.0097]  HL -0.0105 [-0.0159, -0.0057]  median -0.0074  ahead 43  raw p 6.5e-10
+  ece platt - isotonic binary                n  41  mean -0.0052 [-0.0084, -0.0020]  HL -0.0056 [-0.0087, -0.0021]  median -0.0030  ahead 31  raw p 0.0012
+  ece platt - isotonic multiclass            n  48  mean +0.0021 [-0.0026, +0.0074]  HL +0.0012 [-0.0028, +0.0044]  median +0.0012  ahead 21  raw p 0.53
+  classwise_ece platt - raw_A binary         n  41  mean -0.0334 [-0.0478, -0.0219]  HL -0.0245 [-0.0363, -0.0166]  median -0.0211  ahead 39  raw p 1.2e-10
+  classwise_ece platt - raw_A multiclass     n  48  mean -0.0063 [-0.0098, -0.0030]  HL -0.0049 [-0.0080, -0.0024]  median -0.0033  ahead 34  raw p 9.5e-05
+  classwise_ece isotonic - raw_A binary      n  41  mean -0.0304 [-0.0445, -0.0193]  HL -0.0219 [-0.0343, -0.0131]  median -0.0165  ahead 39  raw p 1.9e-10
+  classwise_ece isotonic - raw_A multiclass  n  48  mean -0.0072 [-0.0102, -0.0046]  HL -0.0050 [-0.0082, -0.0029]  median -0.0034  ahead 39  raw p 2.1e-09
+  classwise_ece temperature - raw_A binary   n  41  mean -0.0224 [-0.0360, -0.0120]  HL -0.0114 [-0.0213, -0.0074]  median -0.0098  ahead 39  raw p 1.2e-10
+  classwise_ece temperature - raw_A multiclass n  48  mean -0.0055 [-0.0081, -0.0034]  HL -0.0033 [-0.0062, -0.0020]  median -0.0023  ahead 47  raw p 3.6e-14
+  classwise_ece platt - isotonic binary      n  41  mean -0.0029 [-0.0056, -0.0002]  HL -0.0036 [-0.0061, -0.0005]  median -0.0018  ahead 27  raw p 0.017
+  classwise_ece platt - isotonic multiclass  n  48  mean +0.0009 [-0.0012, +0.0031]  HL +0.0006 [-0.0006, +0.0016]  median +0.0008  ahead 20  raw p 0.32
+  smooth_ece platt - raw_A binary            n  41  mean -0.0265 [-0.0418, -0.0151]  HL -0.0161 [-0.0235, -0.0111]  median -0.0143  ahead 38  raw p 3.9e-11
+  smooth_ece platt - raw_A multiclass        n  48  mean -0.0134 [-0.0219, -0.0059]  HL -0.0089 [-0.0172, -0.0035]  median -0.0063  ahead 33  raw p 0.0011
+  smooth_ece isotonic - raw_A binary         n  41  mean -0.0193 [-0.0339, -0.0080]  HL -0.0079 [-0.0160, -0.0040]  median -0.0072  ahead 31  raw p 9e-05
+  smooth_ece isotonic - raw_A multiclass     n  48  mean -0.0123 [-0.0208, -0.0048]  HL -0.0053 [-0.0140, -0.0023]  median -0.0043  ahead 33  raw p 0.00052
+  smooth_ece temperature - raw_A binary      n  41  mean -0.0241 [-0.0389, -0.0126]  HL -0.0128 [-0.0181, -0.0084]  median -0.0110  ahead 40  raw p 2.3e-11
+  smooth_ece temperature - raw_A multiclass  n  48  mean -0.0174 [-0.0262, -0.0102]  HL -0.0118 [-0.0176, -0.0059]  median -0.0071  ahead 41  raw p 1.9e-08
+  smooth_ece platt - isotonic binary         n  41  mean -0.0072 [-0.0106, -0.0039]  HL -0.0074 [-0.0104, -0.0034]  median -0.0037  ahead 32  raw p 3.3e-05
+  smooth_ece platt - isotonic multiclass     n  48  mean -0.0011 [-0.0062, +0.0040]  HL -0.0007 [-0.0056, +0.0021]  median -0.0003  ahead 25  raw p 0.62
+  log_loss_1e-3 platt - raw_A binary         n  41  mean -0.0471 [-0.0727, -0.0276]  HL -0.0311 [-0.0433, -0.0216]  median -0.0294  ahead 41  raw p 9.1e-13
+  log_loss_1e-3 platt - raw_A multiclass     n  48  mean -0.0308 [-0.0467, -0.0175]  HL -0.0198 [-0.0338, -0.0090]  median -0.0106  ahead 35  raw p 2.1e-05
+  log_loss_1e-3 isotonic - raw_A binary      n  41  mean -0.0071 [-0.0351, +0.0147]  HL +0.0039 [-0.0070, +0.0156]  median -0.0004  ahead 22  raw p 0.57
+  log_loss_1e-3 isotonic - raw_A multiclass  n  48  mean +0.0111 [-0.0070, +0.0287]  HL +0.0044 [-0.0014, +0.0174]  median +0.0017  ahead 21  raw p 0.17
+  log_loss_1e-3 temperature - raw_A binary   n  41  mean -0.0352 [-0.0604, -0.0163]  HL -0.0186 [-0.0267, -0.0104]  median -0.0130  ahead 41  raw p 9.1e-13
+  log_loss_1e-3 temperature - raw_A multiclass n  48  mean -0.0290 [-0.0426, -0.0174]  HL -0.0176 [-0.0269, -0.0091]  median -0.0085  ahead 48  raw p 7.1e-15
+  log_loss_1e-3 platt - isotonic binary      n  41  mean -0.0400 [-0.0535, -0.0275]  HL -0.0374 [-0.0548, -0.0233]  median -0.0386  ahead 36  raw p 2e-08
+  log_loss_1e-3 platt - isotonic multiclass  n  48  mean -0.0419 [-0.0633, -0.0235]  HL -0.0216 [-0.0449, -0.0123]  median -0.0149  ahead 40  raw p 1.5e-07
+  log_loss platt - raw_A binary              n  41  mean -0.0493 [-0.0749, -0.0294]  HL -0.0329 [-0.0445, -0.0239]  median -0.0302  ahead 41  raw p 9.1e-13
+  log_loss platt - raw_A multiclass          n  48  mean -0.0345 [-0.0525, -0.0201]  HL -0.0230 [-0.0388, -0.0099]  median -0.0121  ahead 35  raw p 5.8e-06
+  log_loss isotonic - raw_A binary           n  41  mean +0.0628 [+0.0241, +0.1010]  HL +0.0595 [+0.0269, +0.1048]  median +0.0531  ahead 10  raw p 0.00071
+  log_loss isotonic - raw_A multiclass       n  48  mean +0.1124 [+0.0645, +0.1644]  HL +0.0711 [+0.0429, +0.1150]  median +0.0618  ahead 5  raw p 2.7e-08
+  log_loss temperature - raw_A binary        n  41  mean -0.0366 [-0.0624, -0.0173]  HL -0.0200 [-0.0284, -0.0119]  median -0.0148  ahead 41  raw p 9.1e-13
+  log_loss temperature - raw_A multiclass    n  48  mean -0.0316 [-0.0478, -0.0188]  HL -0.0172 [-0.0321, -0.0084]  median -0.0087  ahead 47  raw p 1.4e-13
+  log_loss platt - isotonic binary           n  41  mean -0.1121 [-0.1460, -0.0806]  HL -0.1035 [-0.1514, -0.0681]  median -0.1057  ahead 38  raw p 1.9e-10
+  log_loss platt - isotonic multiclass       n  48  mean -0.1470 [-0.2056, -0.0953]  HL -0.1010 [-0.1500, -0.0602]  median -0.0754  ahead 47  raw p 1.4e-14
+  brier_rel platt - raw_A binary             n  41  mean -0.0181 [-0.0275, -0.0104]  HL -0.0118 [-0.0183, -0.0060]  median -0.0056  ahead 39  raw p 2.8e-10
+  brier_rel isotonic - raw_A binary          n  41  mean -0.0160 [-0.0253, -0.0087]  HL -0.0094 [-0.0157, -0.0044]  median -0.0046  ahead 38  raw p 2.8e-10
+  brier_rel temperature - raw_A binary       n  41  mean -0.0111 [-0.0201, -0.0043]  HL -0.0042 [-0.0090, -0.0020]  median -0.0025  ahead 37  raw p 7.9e-09
+  brier_rel platt - isotonic binary          n  41  mean -0.0021 [-0.0032, -0.0011]  HL -0.0017 [-0.0029, -0.0006]  median -0.0007  ahead 28  raw p 0.0006
+  brier_res platt - raw_A binary             n  41  mean +0.0033 [+0.0020, +0.0049]  HL +0.0021 [+0.0012, +0.0042]  median +0.0012  ahead 7  raw p 3.6e-08
+  brier_res isotonic - raw_A binary          n  41  mean -0.0011 [-0.0024, +0.0001]  HL -0.0010 [-0.0021, -0.0001]  median -0.0007  ahead 29  raw p 0.024
+  brier_res temperature - raw_A binary       n  41  mean +0.0011 [+0.0006, +0.0017]  HL +0.0007 [+0.0003, +0.0015]  median +0.0006  ahead 12  raw p 0.00021 LEVEL
+  brier_res platt - isotonic binary          n  41  mean +0.0045 [+0.0031, +0.0058]  HL +0.0041 [+0.0021, +0.0059]  median +0.0022  ahead 0  raw p 9.1e-13
+
+Each calibrator against raw_A, Brier and ECE, by task and by |C| stratum (mean over the boosters, all 108):
+  brier isotonic - raw_A binary [0,100)      n  21  mean -0.0053 [-0.0186, +0.0066]  HL -0.0035 [-0.0162, +0.0093]  median -0.0034  ahead 11  raw p 0.61
+  brier isotonic - raw_A binary [100,200)    n  13  mean -0.0121 [-0.0223, -0.0034]  HL -0.0100 [-0.0223, +0.0005]  median -0.0027  ahead 8  raw p 0.13
+  brier isotonic - raw_A binary [400,inf)    n  16  mean -0.0050 [-0.0111, -0.0011]  HL -0.0020 [-0.0053, -0.0007]  median -0.0016  ahead 12  raw p 0.0063
+  brier isotonic - raw_A multiclass [0,100)  n  15  mean -0.0302 [-0.0508, -0.0132]  HL -0.0222 [-0.0495, -0.0072]  median -0.0202  ahead 13  raw p 0.002
+  brier isotonic - raw_A multiclass [100,200) n   6  mean -0.0096 [-0.0195, -0.0024]  HL -0.0065 [-0.0207, -0.0019]  median -0.0065  ahead 5  raw p 0.062
+  brier isotonic - raw_A multiclass [200,400) n  10  mean -0.0058 [-0.0103, -0.0014]  HL -0.0055 [-0.0101, -0.0011]  median -0.0046  ahead 9  raw p 0.027
+  brier isotonic - raw_A multiclass [400,inf) n  25  mean -0.0050 [-0.0104, -0.0013]  HL -0.0016 [-0.0054, -0.0004]  median -0.0011  ahead 17  raw p 0.0096
+  brier venn_abers - raw_A binary [0,100)    n  21  mean -0.0173 [-0.0287, -0.0068]  HL -0.0158 [-0.0272, -0.0056]  median -0.0158  ahead 14  raw p 0.0071
+  brier venn_abers - raw_A binary [100,200)  n  13  mean -0.0117 [-0.0207, -0.0037]  HL -0.0115 [-0.0221, -0.0003]  median -0.0059  ahead 8  raw p 0.057
+  brier venn_abers - raw_A binary [400,inf)  n  16  mean -0.0051 [-0.0113, -0.0010]  HL -0.0020 [-0.0054, -0.0004]  median -0.0020  ahead 10  raw p 0.029
+  brier venn_abers - raw_A multiclass [0,100) n  15  mean -0.0084 [-0.0286, +0.0116]  HL -0.0067 [-0.0283, +0.0125]  median -0.0064  ahead 9  raw p 0.49
+  brier venn_abers - raw_A multiclass [100,200) n   6  mean -0.0024 [-0.0196, +0.0205]  HL -0.0068 [-0.0225, +0.0219]  median -0.0089  ahead 4  raw p 0.69
+  brier venn_abers - raw_A multiclass [200,400) n  10  mean -0.0028 [-0.0106, +0.0047]  HL -0.0026 [-0.0109, +0.0035]  median -0.0018  ahead 5  raw p 0.56
+  brier venn_abers - raw_A multiclass [400,inf) n  25  mean -0.0036 [-0.0092, +0.0006]  HL -0.0006 [-0.0038, +0.0012]  median -0.0005  ahead 13  raw p 0.56
+  brier platt - raw_A binary [0,100)         n  21  mean -0.0290 [-0.0405, -0.0187]  HL -0.0266 [-0.0387, -0.0170]  median -0.0277  ahead 20  raw p 9.5e-06
+  brier platt - raw_A binary [100,200)       n  13  mean -0.0173 [-0.0247, -0.0107]  HL -0.0171 [-0.0253, -0.0088]  median -0.0145  ahead 13  raw p 0.00024
+  brier platt - raw_A binary [400,inf)       n  16  mean -0.0063 [-0.0127, -0.0020]  HL -0.0035 [-0.0062, -0.0011]  median -0.0019  ahead 16  raw p 3.1e-05
+  brier platt - raw_A multiclass [0,100)     n  15  mean -0.0388 [-0.0569, -0.0233]  HL -0.0356 [-0.0548, -0.0194]  median -0.0393  ahead 15  raw p 6.1e-05
+  brier platt - raw_A multiclass [100,200)   n   6  mean -0.0145 [-0.0263, -0.0027]  HL -0.0158 [-0.0279, -0.0047]  median -0.0168  ahead 4  raw p 0.16
+  brier platt - raw_A multiclass [200,400)   n  10  mean -0.0100 [-0.0161, -0.0047]  HL -0.0095 [-0.0158, -0.0044]  median -0.0080  ahead 8  raw p 0.0098
+  brier platt - raw_A multiclass [400,inf)   n  25  mean -0.0062 [-0.0114, -0.0025]  HL -0.0034 [-0.0059, -0.0014]  median -0.0023  ahead 23  raw p 2.6e-06
+  brier temperature - raw_A binary [0,100)   n  21  mean -0.0087 [-0.0153, -0.0028]  HL -0.0062 [-0.0161, -0.0023]  median -0.0048  ahead 18  raw p 0.008
+  brier temperature - raw_A binary [100,200) n  13  mean -0.0107 [-0.0177, -0.0046]  HL -0.0084 [-0.0175, -0.0027]  median -0.0048  ahead 13  raw p 0.00024
+  brier temperature - raw_A binary [400,inf) n  16  mean -0.0021 [-0.0037, -0.0008]  HL -0.0013 [-0.0032, -0.0005]  median -0.0010  ahead 15  raw p 6.1e-05
+  brier temperature - raw_A multiclass [0,100) n  15  mean -0.0310 [-0.0504, -0.0164]  HL -0.0233 [-0.0454, -0.0124]  median -0.0208  ahead 15  raw p 6.1e-05
+  brier temperature - raw_A multiclass [100,200) n   6  mean -0.0127 [-0.0202, -0.0063]  HL -0.0110 [-0.0214, -0.0058]  median -0.0110  ahead 6  raw p 0.031
+  brier temperature - raw_A multiclass [200,400) n  10  mean -0.0044 [-0.0089, -0.0011]  HL -0.0028 [-0.0072, -0.0006]  median -0.0020  ahead 8  raw p 0.02
+  brier temperature - raw_A multiclass [400,inf) n  25  mean -0.0042 [-0.0092, -0.0011]  HL -0.0011 [-0.0039, -0.0003]  median -0.0005  ahead 18  raw p 0.0015
+  brier beta - raw_A binary [0,100)          n  21  mean -0.0272 [-0.0388, -0.0169]  HL -0.0244 [-0.0365, -0.0152]  median -0.0259  ahead 19  raw p 2.4e-05
+  brier beta - raw_A binary [100,200)        n  13  mean -0.0173 [-0.0253, -0.0101]  HL -0.0172 [-0.0263, -0.0083]  median -0.0135  ahead 12  raw p 0.00049
+  brier beta - raw_A binary [400,inf)        n  16  mean -0.0063 [-0.0128, -0.0022]  HL -0.0034 [-0.0065, -0.0012]  median -0.0022  ahead 15  raw p 6.1e-05
+  brier beta - raw_A multiclass [0,100)      n  15  mean -0.0392 [-0.0572, -0.0228]  HL -0.0385 [-0.0594, -0.0169]  median -0.0390  ahead 14  raw p 0.00018
+  brier beta - raw_A multiclass [100,200)    n   6  mean -0.0158 [-0.0275, -0.0038]  HL -0.0175 [-0.0299, -0.0051]  median -0.0175  ahead 4  raw p 0.16
+  brier beta - raw_A multiclass [200,400)    n  10  mean -0.0105 [-0.0168, -0.0051]  HL -0.0096 [-0.0170, -0.0043]  median -0.0095  ahead 9  raw p 0.0059
+  brier beta - raw_A multiclass [400,inf)    n  25  mean -0.0062 [-0.0114, -0.0025]  HL -0.0034 [-0.0060, -0.0014]  median -0.0022  ahead 22  raw p 5.2e-06
+  ece isotonic - raw_A binary [0,100)        n  21  mean -0.0115 [-0.0242, -0.0010]  HL -0.0074 [-0.0196, +0.0014]  median -0.0071  ahead 12  raw p 0.1
+  ece isotonic - raw_A binary [100,200)      n  13  mean -0.0205 [-0.0373, -0.0058]  HL -0.0146 [-0.0391, -0.0008]  median -0.0075  ahead 9  raw p 0.04
+  ece isotonic - raw_A binary [400,inf)      n  16  mean -0.0094 [-0.0140, -0.0056]  HL -0.0080 [-0.0123, -0.0052]  median -0.0091  ahead 15  raw p 0.00015
+  ece isotonic - raw_A multiclass [0,100)    n  15  mean -0.0353 [-0.0653, -0.0105]  HL -0.0255 [-0.0575, -0.0052]  median -0.0152  ahead 12  raw p 0.026
+  ece isotonic - raw_A multiclass [100,200)  n   6  mean -0.0101 [-0.0259, +0.0054]  HL -0.0088 [-0.0255, +0.0042]  median -0.0058  ahead 4  raw p 0.56
+  ece isotonic - raw_A multiclass [200,400)  n  10  mean -0.0132 [-0.0249, -0.0021]  HL -0.0084 [-0.0244, -0.0004]  median -0.0058  ahead 7  raw p 0.084
+  ece isotonic - raw_A multiclass [400,inf)  n  25  mean -0.0123 [-0.0235, -0.0049]  HL -0.0062 [-0.0100, -0.0036]  median -0.0058  ahead 20  raw p 2.2e-05
+  ece venn_abers - raw_A binary [0,100)      n  21  mean -0.0171 [-0.0290, -0.0058]  HL -0.0157 [-0.0284, -0.0041]  median -0.0170  ahead 15  raw p 0.016
+  ece venn_abers - raw_A binary [100,200)    n  13  mean -0.0143 [-0.0281, -0.0005]  HL -0.0137 [-0.0301, -0.0023]  median -0.0093  ahead 11  raw p 0.057
+  ece venn_abers - raw_A binary [400,inf)    n  16  mean -0.0062 [-0.0112, -0.0018]  HL -0.0050 [-0.0107, -0.0007]  median -0.0040  ahead 11  raw p 0.034
+  ece venn_abers - raw_A multiclass [0,100)  n  15  mean +0.0269 [-0.0083, +0.0615]  HL +0.0297 [-0.0128, +0.0654]  median +0.0310  ahead 6  raw p 0.19
+  ece venn_abers - raw_A multiclass [100,200) n   6  mean +0.0188 [-0.0171, +0.0648]  HL +0.0151 [-0.0185, +0.0572]  median -0.0044  ahead 4  raw p 1
+  ece venn_abers - raw_A multiclass [200,400) n  10  mean +0.0130 [-0.0081, +0.0347]  HL +0.0095 [-0.0099, +0.0402]  median +0.0060  ahead 3  raw p 0.38
+  ece venn_abers - raw_A multiclass [400,inf) n  25  mean +0.0010 [-0.0133, +0.0124]  HL +0.0053 [-0.0014, +0.0109]  median +0.0029  ahead 8  raw p 0.11
+  ece platt - raw_A binary [0,100)           n  21  mean -0.0270 [-0.0401, -0.0158]  HL -0.0205 [-0.0375, -0.0133]  median -0.0199  ahead 19  raw p 6.7e-06
+  ece platt - raw_A binary [100,200)         n  13  mean -0.0243 [-0.0368, -0.0129]  HL -0.0206 [-0.0395, -0.0119]  median -0.0194  ahead 11  raw p 0.0012
+  ece platt - raw_A binary [400,inf)         n  16  mean -0.0089 [-0.0140, -0.0046]  HL -0.0068 [-0.0129, -0.0038]  median -0.0053  ahead 14  raw p 0.00015
+  ece platt - raw_A multiclass [0,100)       n  15  mean -0.0253 [-0.0509, -0.0011]  HL -0.0231 [-0.0500, +0.0048]  median -0.0179  ahead 9  raw p 0.11
+  ece platt - raw_A multiclass [100,200)     n   6  mean -0.0048 [-0.0265, +0.0195]  HL -0.0037 [-0.0300, +0.0149]  median -0.0170  ahead 4  raw p 1
+  ece platt - raw_A multiclass [200,400)     n  10  mean -0.0113 [-0.0249, +0.0013]  HL -0.0097 [-0.0278, +0.0034]  median -0.0069  ahead 7  raw p 0.28
+  ece platt - raw_A multiclass [400,inf)     n  25  mean -0.0111 [-0.0217, -0.0033]  HL -0.0067 [-0.0118, -0.0021]  median -0.0070  ahead 18  raw p 0.0042
+  ece temperature - raw_A binary [0,100)     n  21  mean -0.0148 [-0.0221, -0.0082]  HL -0.0125 [-0.0218, -0.0069]  median -0.0119  ahead 17  raw p 0.00013
+  ece temperature - raw_A binary [100,200)   n  13  mean -0.0237 [-0.0389, -0.0099]  HL -0.0152 [-0.0410, -0.0061]  median -0.0104  ahead 13  raw p 0.00024
+  ece temperature - raw_A binary [400,inf)   n  16  mean -0.0074 [-0.0106, -0.0044]  HL -0.0062 [-0.0099, -0.0037]  median -0.0058  ahead 16  raw p 3.1e-05
+  ece temperature - raw_A multiclass [0,100) n  15  mean -0.0497 [-0.0789, -0.0263]  HL -0.0394 [-0.0768, -0.0216]  median -0.0351  ahead 14  raw p 0.00012
+  ece temperature - raw_A multiclass [100,200) n   6  mean -0.0196 [-0.0299, -0.0084]  HL -0.0204 [-0.0300, -0.0083]  median -0.0212  ahead 5  raw p 0.062
+  ece temperature - raw_A multiclass [200,400) n  10  mean -0.0111 [-0.0218, -0.0037]  HL -0.0082 [-0.0186, -0.0025]  median -0.0064  ahead 8  raw p 0.0098
+  ece temperature - raw_A multiclass [400,inf) n  25  mean -0.0117 [-0.0220, -0.0049]  HL -0.0059 [-0.0117, -0.0024]  median -0.0031  ahead 24  raw p 1.2e-07
+  ece beta - raw_A binary [0,100)            n  21  mean -0.0275 [-0.0404, -0.0162]  HL -0.0224 [-0.0384, -0.0127]  median -0.0215  ahead 19  raw p 4.1e-05
+  ece beta - raw_A binary [100,200)          n  13  mean -0.0254 [-0.0382, -0.0135]  HL -0.0232 [-0.0399, -0.0121]  median -0.0193  ahead 11  raw p 0.0012
+  ece beta - raw_A binary [400,inf)          n  16  mean -0.0101 [-0.0151, -0.0059]  HL -0.0081 [-0.0138, -0.0048]  median -0.0074  ahead 14  raw p 0.00015
+  ece beta - raw_A multiclass [0,100)        n  15  mean -0.0277 [-0.0531, -0.0035]  HL -0.0244 [-0.0525, +0.0043]  median -0.0176  ahead 9  raw p 0.095
+  ece beta - raw_A multiclass [100,200)      n   6  mean -0.0054 [-0.0272, +0.0186]  HL -0.0075 [-0.0315, +0.0144]  median -0.0165  ahead 4  raw p 0.84
+  ece beta - raw_A multiclass [200,400)      n  10  mean -0.0126 [-0.0264, +0.0001]  HL -0.0107 [-0.0274, +0.0008]  median -0.0092  ahead 7  raw p 0.16
+  ece beta - raw_A multiclass [400,inf)      n  25  mean -0.0112 [-0.0217, -0.0035]  HL -0.0069 [-0.0118, -0.0026]  median -0.0069  ahead 18  raw p 0.0034
+
+Per model, Brier and ECE, calibrator minus raw_A on the primary population, with sign consistency (models whose mean has the sign of the boosters' mean):
+  brier isotonic     binary     agree 5/8: catboost -0.0179, xgboost -0.0083, lgbm -0.0223, random_forest -0.0094, svc -0.0090, catboost_logloss +0.0067, xgboost_logloss +0.0067, lgbm_logloss +0.0072
+  brier isotonic     multiclass agree 4/8: catboost -0.0040, xgboost -0.0050, lgbm -0.0104, random_forest -0.0177, svc +0.0035, catboost_logloss +0.0046, xgboost_logloss +0.0046, lgbm_logloss +0.0038
+  brier venn_abers   binary     agree 5/8: catboost -0.0195, xgboost -0.0098, lgbm -0.0241, random_forest -0.0106, svc -0.0107, catboost_logloss +0.0055, xgboost_logloss +0.0052, lgbm_logloss +0.0055
+  brier venn_abers   multiclass agree 3/8: catboost +0.0004, xgboost -0.0008, lgbm -0.0064, random_forest -0.0125, svc +0.0082, catboost_logloss +0.0090, xgboost_logloss +0.0084, lgbm_logloss +0.0081
+  brier platt        binary     agree 7/8: catboost -0.0244, xgboost -0.0143, lgbm -0.0288, random_forest -0.0110, svc -0.0003, catboost_logloss +0.0003, xgboost_logloss -0.0000, lgbm_logloss -0.0001
+  brier platt        multiclass agree 5/8: catboost -0.0082, xgboost -0.0091, lgbm -0.0146, random_forest -0.0145, svc +0.0001, catboost_logloss +0.0000, xgboost_logloss +0.0000, lgbm_logloss -0.0003
+  brier temperature  binary     agree 6/8: catboost -0.0148, xgboost -0.0076, lgbm -0.0158, random_forest -0.0063, svc -0.0007, catboost_logloss +0.0001, xgboost_logloss -0.0001, lgbm_logloss +0.0001
+  brier temperature  multiclass agree 7/8: catboost -0.0062, xgboost -0.0055, lgbm -0.0102, random_forest -0.0156, svc -0.0017, catboost_logloss -0.0001, xgboost_logloss +0.0000, lgbm_logloss -0.0001
+  brier beta         binary     agree 5/8: catboost -0.0245, xgboost -0.0139, lgbm -0.0283, random_forest -0.0132, svc -0.0022, catboost_logloss +0.0005, xgboost_logloss +0.0005, lgbm_logloss +0.0004
+  brier beta         multiclass agree 6/8: catboost -0.0083, xgboost -0.0092, lgbm -0.0146, random_forest -0.0189, svc -0.0005, catboost_logloss +0.0001, xgboost_logloss +0.0001, lgbm_logloss -0.0003
+  ece isotonic     binary     agree 4/8: catboost -0.0258, xgboost -0.0181, lgbm -0.0266, random_forest -0.0169, svc +0.0014, catboost_logloss +0.0081, xgboost_logloss +0.0068, lgbm_logloss +0.0077
+  ece isotonic     multiclass agree 5/8: catboost -0.0136, xgboost -0.0113, lgbm -0.0164, random_forest -0.0392, svc -0.0033, catboost_logloss +0.0065, xgboost_logloss +0.0054, lgbm_logloss +0.0044
+  ece venn_abers   binary     agree 4/8: catboost -0.0232, xgboost -0.0163, lgbm -0.0244, random_forest -0.0138, svc +0.0038, catboost_logloss +0.0111, xgboost_logloss +0.0080, lgbm_logloss +0.0095
+  ece venn_abers   multiclass agree 7/8: catboost +0.0109, xgboost +0.0119, lgbm +0.0065, random_forest -0.0133, svc +0.0205, catboost_logloss +0.0310, xgboost_logloss +0.0280, lgbm_logloss +0.0273
+  ece platt        binary     agree 4/8: catboost -0.0308, xgboost -0.0234, lgbm -0.0317, random_forest -0.0157, svc +0.0040, catboost_logloss +0.0014, xgboost_logloss +0.0007, lgbm_logloss +0.0023
+  ece platt        multiclass agree 5/8: catboost -0.0111, xgboost -0.0097, lgbm -0.0140, random_forest -0.0226, svc -0.0012, catboost_logloss +0.0074, xgboost_logloss +0.0058, lgbm_logloss +0.0056
+  ece temperature  binary     agree 7/8: catboost -0.0251, xgboost -0.0189, lgbm -0.0287, random_forest -0.0221, svc -0.0003, catboost_logloss +0.0006, xgboost_logloss -0.0008, lgbm_logloss -0.0001
+  ece temperature  multiclass agree 8/8: catboost -0.0154, xgboost -0.0144, lgbm -0.0190, random_forest -0.0412, svc -0.0103, catboost_logloss -0.0004, xgboost_logloss -0.0012, lgbm_logloss -0.0015
+  ece beta         binary     agree 4/8: catboost -0.0319, xgboost -0.0239, lgbm -0.0322, random_forest -0.0200, svc +0.0028, catboost_logloss +0.0009, xgboost_logloss +0.0001, lgbm_logloss +0.0008
+  ece beta         multiclass agree 5/8: catboost -0.0119, xgboost -0.0103, lgbm -0.0145, random_forest -0.0291, svc -0.0026, catboost_logloss +0.0071, xgboost_logloss +0.0050, lgbm_logloss +0.0045
+
+Sensitivity populations and the median over models (Brier, boosters):
+  all 108 platt - raw_A binary               n  52  mean -0.0226 [-0.0309, -0.0152]  HL -0.0173 [-0.0238, -0.0106]  median -0.0116  ahead 51  raw p 1.2e-09
+  all 108 platt - raw_A multiclass           n  56  mean -0.0165 [-0.0234, -0.0106]  HL -0.0107 [-0.0185, -0.0065]  median -0.0062  ahead 50  raw p 5e-09
+  all 108 isotonic - raw_A binary            n  52  mean -0.0110 [-0.0199, -0.0035]  HL -0.0055 [-0.0128, -0.0008]  median -0.0026  ahead 33  raw p 0.019
+  all 108 isotonic - raw_A multiclass        n  56  mean -0.0124 [-0.0194, -0.0064]  HL -0.0059 [-0.0108, -0.0031]  median -0.0027  ahead 44  raw p 9.5e-07
+  all 108 temperature - raw_A binary         n  52  mean -0.0115 [-0.0187, -0.0056]  HL -0.0050 [-0.0098, -0.0028]  median -0.0035  ahead 48  raw p 1.6e-07
+  all 108 temperature - raw_A multiclass     n  56  mean -0.0123 [-0.0188, -0.0071]  HL -0.0064 [-0.0115, -0.0036]  median -0.0034  ahead 47  raw p 7.7e-09
+  all 108 platt - isotonic binary            n  52  mean -0.0116 [-0.0153, -0.0081]  HL -0.0097 [-0.0137, -0.0065]  median -0.0089  ahead 47  raw p 2.5e-08
+  all 108 platt - isotonic multiclass        n  56  mean -0.0041 [-0.0068, -0.0015]  HL -0.0029 [-0.0055, -0.0015]  median -0.0026  ahead 44  raw p 0.00034
+  c_min >= 100 platt - raw_A binary          n  31  mean -0.0183 [-0.0304, -0.0092]  HL -0.0099 [-0.0195, -0.0052]  median -0.0066  ahead 31  raw p 9.3e-10
+  c_min >= 100 platt - raw_A multiclass      n  41  mean -0.0084 [-0.0124, -0.0052]  HL -0.0058 [-0.0102, -0.0031]  median -0.0037  ahead 35  raw p 4.4e-07
+  c_min >= 100 isotonic - raw_A binary       n  31  mean -0.0149 [-0.0266, -0.0060]  HL -0.0070 [-0.0135, -0.0013]  median -0.0025  ahead 22  raw p 0.0019
+  c_min >= 100 isotonic - raw_A multiclass   n  41  mean -0.0059 [-0.0097, -0.0031]  HL -0.0036 [-0.0062, -0.0014]  median -0.0017  ahead 31  raw p 2.4e-05
+  c_min >= 100 temperature - raw_A binary    n  31  mean -0.0134 [-0.0253, -0.0046]  HL -0.0043 [-0.0102, -0.0017]  median -0.0021  ahead 30  raw p 1.9e-09
+  c_min >= 100 temperature - raw_A multiclass n  41  mean -0.0055 [-0.0092, -0.0029]  HL -0.0031 [-0.0051, -0.0012]  median -0.0018  ahead 32  raw p 1.4e-06
+  c_min >= 100 platt - isotonic binary       n  31  mean -0.0034 [-0.0054, -0.0014]  HL -0.0036 [-0.0057, -0.0017]  median -0.0027  ahead 26  raw p 0.0002
+  c_min >= 100 platt - isotonic multiclass   n  41  mean -0.0025 [-0.0039, -0.0011]  HL -0.0022 [-0.0033, -0.0011]  median -0.0018  ahead 34  raw p 0.00023
+  median over models platt - raw_A binary    n  41  mean -0.0198 [-0.0312, -0.0112]  HL -0.0125 [-0.0197, -0.0062]  median -0.0068  ahead 41  raw p 9.1e-13
+  median over models platt - raw_A multiclass n  48  mean -0.0093 [-0.0135, -0.0055]  HL -0.0060 [-0.0107, -0.0027]  median -0.0028  ahead 40  raw p 2.1e-07
+  median over models isotonic - raw_A binary n  41  mean -0.0134 [-0.0243, -0.0049]  HL -0.0050 [-0.0126, -0.0005]  median -0.0014  ahead 25  raw p 0.017
+  median over models isotonic - raw_A multiclass n  48  mean -0.0052 [-0.0088, -0.0023]  HL -0.0026 [-0.0057, -0.0008]  median -0.0015  ahead 32  raw p 0.0027
+  median over models temperature - raw_A binary n  41  mean -0.0120 [-0.0218, -0.0046]  HL -0.0035 [-0.0088, -0.0016]  median -0.0020  ahead 38  raw p 4.9e-10
+  median over models temperature - raw_A multiclass n  48  mean -0.0058 [-0.0089, -0.0032]  HL -0.0034 [-0.0050, -0.0012]  median -0.0016  ahead 38  raw p 6.9e-08
+
+Strata by the smallest class count in C (multiclass, calibrator minus raw_A, Brier, boosters):
+  min class in C <10 platt - raw_A           n  16  mean -0.0132 [-0.0219, -0.0062]  HL -0.0089 [-0.0250, -0.0042]  median -0.0062  ahead 15  raw p 0.00043
+  min class in C <10 isotonic - raw_A        n  16  mean -0.0067 [-0.0120, -0.0022]  HL -0.0049 [-0.0124, -0.0017]  median -0.0031  ahead 15  raw p 0.0027
+  min class in C <10 temperature - raw_A     n  16  mean -0.0076 [-0.0156, -0.0017]  HL -0.0021 [-0.0166, -0.0004]  median -0.0016  ahead 10  raw p 0.025
+  min class in C <10 beta - raw_A            n  16  mean -0.0128 [-0.0216, -0.0057]  HL -0.0087 [-0.0236, -0.0035]  median -0.0066  ahead 14  raw p 0.00076
+  min class in C 10 to 30 platt - raw_A      n  12  mean -0.0087 [-0.0151, -0.0029]  HL -0.0080 [-0.0146, -0.0012]  median -0.0033  ahead 9  raw p 0.042
+  min class in C 10 to 30 isotonic - raw_A   n  12  mean -0.0039 [-0.0081, -0.0002]  HL -0.0035 [-0.0082, +0.0001]  median -0.0009  ahead 9  raw p 0.092
+  min class in C 10 to 30 temperature - raw_A n  12  mean -0.0063 [-0.0104, -0.0029]  HL -0.0049 [-0.0110, -0.0020]  median -0.0047  ahead 10  raw p 0.0024
+  min class in C 10 to 30 beta - raw_A       n  12  mean -0.0091 [-0.0154, -0.0035]  HL -0.0080 [-0.0148, -0.0011]  median -0.0036  ahead 10  raw p 0.012
+  min class in C >30 platt - raw_A           n  20  mean -0.0097 [-0.0168, -0.0040]  HL -0.0056 [-0.0126, -0.0016]  median -0.0033  ahead 18  raw p 8.2e-05
+  min class in C >30 isotonic - raw_A        n  20  mean -0.0078 [-0.0151, -0.0023]  HL -0.0043 [-0.0106, -0.0002]  median -0.0014  ahead 12  raw p 0.03
+  min class in C >30 temperature - raw_A     n  20  mean -0.0077 [-0.0143, -0.0028]  HL -0.0041 [-0.0077, -0.0012]  median -0.0022  ahead 19  raw p 5.7e-06
+  min class in C >30 beta - raw_A            n  20  mean -0.0101 [-0.0172, -0.0042]  HL -0.0064 [-0.0136, -0.0017]  median -0.0037  ahead 17  raw p 0.00017
+
+raw_A minus raw_full, Brier (the price of giving a quarter of the training part to calibration):
+  all eight models binary                    n  41  mean +0.0049 [+0.0034, +0.0067]  HL +0.0037 [+0.0027, +0.0054]  median +0.0032  ahead 1  raw p 1.2e-10
+  all eight models multiclass                n  48  mean +0.0079 [+0.0052, +0.0114]  HL +0.0061 [+0.0037, +0.0090]  median +0.0043  ahead 3  raw p 1.8e-12
+
+crossfit and bagged variants against raw_A, Brier (boosters, primary population):
+  bagged_raw - raw_A binary                  n  41  mean -0.0094 [-0.0162, -0.0042]  HL -0.0047 [-0.0079, -0.0025]  median -0.0028  ahead 41  raw p 9.1e-13
+  bagged_raw - raw_A multiclass              n  48  mean -0.0086 [-0.0124, -0.0056]  HL -0.0058 [-0.0088, -0.0034]  median -0.0038  ahead 48  raw p 7.1e-15
+  crossfit_isotonic - raw_A binary           n  41  mean -0.0276 [-0.0386, -0.0185]  HL -0.0201 [-0.0317, -0.0127]  median -0.0156  ahead 41  raw p 9.1e-13
+  crossfit_isotonic - raw_A multiclass       n  48  mean -0.0187 [-0.0244, -0.0137]  HL -0.0161 [-0.0216, -0.0106]  median -0.0120  ahead 48  raw p 7.1e-15
+  crossfit_platt - raw_A binary              n  41  mean -0.0276 [-0.0383, -0.0188]  HL -0.0214 [-0.0300, -0.0140]  median -0.0173  ahead 41  raw p 9.1e-13
+  crossfit_platt - raw_A multiclass          n  48  mean -0.0165 [-0.0222, -0.0117]  HL -0.0128 [-0.0194, -0.0080]  median -0.0093  ahead 47  raw p 1.8e-13
+  crossfit_temperature - raw_A binary        n  41  mean -0.0177 [-0.0270, -0.0101]  HL -0.0115 [-0.0163, -0.0071]  median -0.0077  ahead 41  raw p 9.1e-13
+  crossfit_temperature - raw_A multiclass    n  48  mean -0.0138 [-0.0190, -0.0093]  HL -0.0103 [-0.0144, -0.0068]  median -0.0074  ahead 42  raw p 1.2e-11
+  crossfit_beta - raw_A binary               n  41  mean -0.0279 [-0.0386, -0.0190]  HL -0.0218 [-0.0303, -0.0138]  median -0.0176  ahead 41  raw p 9.1e-13
+  crossfit_beta - raw_A multiclass           n  48  mean -0.0172 [-0.0228, -0.0123]  HL -0.0135 [-0.0201, -0.0082]  median -0.0099  ahead 48  raw p 7.1e-15
+
+Controls, block 1 (Brier, boosters; oracle_isotonic is an optimistic bound):
+  insample_isotonic - raw_A binary           n  41  mean +0.0055 [-0.0060, +0.0179]  HL +0.0032 [-0.0048, +0.0117]  median +0.0029  ahead 15  raw p 0.23
+  insample_isotonic - raw_A multiclass       n  48  mean +0.0389 [+0.0185, +0.0625]  HL +0.0120 [+0.0041, +0.0348]  median +0.0040  ahead 13  raw p 0.00026
+  insample_platt - raw_A binary              n  41  mean -0.0041 [-0.0134, +0.0053]  HL -0.0025 [-0.0115, +0.0031]  median -0.0016  ahead 25  raw p 0.3
+  insample_platt - raw_A multiclass          n  48  mean +0.0188 [+0.0064, +0.0332]  HL +0.0030 [-0.0002, +0.0234]  median +0.0000  ahead 24  raw p 0.094
+  oracle_isotonic - raw_A binary             n  41  mean -0.0440 [-0.0567, -0.0326]  HL -0.0391 [-0.0542, -0.0275]  median -0.0356  ahead 41  raw p 9.1e-13
+  oracle_isotonic - raw_A multiclass         n  48  mean -0.0352 [-0.0436, -0.0270]  HL -0.0328 [-0.0414, -0.0229]  median -0.0282  ahead 48  raw p 7.1e-15
+  isotonic - raw_A binary                    n  41  mean -0.0162 [-0.0265, -0.0081]  HL -0.0099 [-0.0175, -0.0027]  median -0.0031  ahead 30  raw p 0.00013
+  isotonic - raw_A multiclass                n  48  mean -0.0065 [-0.0102, -0.0034]  HL -0.0043 [-0.0074, -0.0016]  median -0.0018  ahead 36  raw p 1.2e-05
+  platt - raw_A binary                       n  41  mean -0.0225 [-0.0327, -0.0141]  HL -0.0166 [-0.0250, -0.0088]  median -0.0100  ahead 41  raw p 9.1e-13
+  platt - raw_A multiclass                   n  48  mean -0.0106 [-0.0149, -0.0068]  HL -0.0076 [-0.0124, -0.0040]  median -0.0051  ahead 42  raw p 6.3e-09
+
+PR AUC, binary (boosters, primary): calibrator minus raw_A; tie-break control for isotonic and Venn-ABERS:
+  prauc isotonic - raw_A                     n  41  mean -0.0283 [-0.0348, -0.0221]  HL -0.0277 [-0.0347, -0.0201]  median -0.0277  ahead 41  raw p 9.1e-13  datasets with exactly zero change: 0
+  prauc venn_abers - raw_A                   n  41  mean -0.0136 [-0.0173, -0.0100]  HL -0.0134 [-0.0173, -0.0081]  median -0.0093  ahead 41  raw p 9.1e-13  datasets with exactly zero change: 0
+  prauc platt - raw_A                        n  41  mean -0.0001 [-0.0002, +0.0000]  HL +0.0000 [+0.0000, +0.0000]  median +0.0000  ahead 2  raw p 0.5 LEVEL  datasets with exactly zero change: 39
+  prauc beta - raw_A                         n  41  mean -0.0000 [-0.0001, +0.0000]  HL +0.0000 [+0.0000, +0.0000]  median +0.0000  ahead 2  raw p 0.5 LEVEL  datasets with exactly zero change: 39
+  prauc with tie-break isotonic - raw_A      n  41  mean +0.0000 [+0.0000, +0.0000]  HL +0.0000 [+0.0000, +0.0000]  median +0.0000  ahead 0  raw p 1 all zero
+  prauc with tie-break venn_abers - raw_A    n  41  mean +0.0000 [+0.0000, +0.0000]  HL +0.0000 [+0.0000, +0.0000]  median +0.0000  ahead 0  raw p 1 all zero
+  multiclass prauc isotonic - raw_A (ties plus reordering by renormalization) n  48  mean -0.0060 [-0.0081, -0.0042]  HL -0.0049 [-0.0065, -0.0034]  median -0.0048  ahead 44  raw p 3.5e-11
+  multiclass prauc venn_abers - raw_A (ties plus reordering by renormalization) n  48  mean -0.0009 [-0.0015, -0.0004]  HL -0.0008 [-0.0014, -0.0003]  median -0.0004  ahead 39  raw p 0.00013 LEVEL
+
+Platt and beta fits with a slope on the bound (flat fits / fits, summed over the primary population, block means):
+  platt: 288 of 10764
+  beta: 2424 of 10764
+
+Block 0 (contamination diagnostic): (calibrator - raw_A, Brier) in block 0 minus the mean over blocks 1 and 2, per model, bootstrap interval over datasets:
+  catboost isotonic binary                   n  41  mean +0.0010 [-0.0003, +0.0023]  HL +0.0006 [-0.0001, +0.0019]  median +0.0002  ahead 18  raw p 0.14
+  catboost isotonic multiclass               n  48  mean +0.0008 [+0.0002, +0.0014]  HL +0.0005 [+0.0000, +0.0014]  median +0.0002  ahead 20  raw p 0.044 LEVEL
+  catboost platt binary                      n  41  mean +0.0003 [-0.0005, +0.0010]  HL +0.0001 [-0.0001, +0.0004]  median +0.0000  ahead 20  raw p 0.33 LEVEL
+  catboost platt multiclass                  n  48  mean +0.0001 [-0.0003, +0.0004]  HL +0.0000 [-0.0001, +0.0002]  median +0.0000  ahead 24  raw p 0.71 LEVEL
+  catboost temperature binary                n  41  mean -0.0001 [-0.0008, +0.0004]  HL +0.0000 [-0.0001, +0.0001]  median +0.0000  ahead 20  raw p 0.8 LEVEL
+  catboost temperature multiclass            n  48  mean +0.0001 [-0.0002, +0.0003]  HL +0.0000 [-0.0001, +0.0001]  median +0.0000  ahead 24  raw p 0.72 LEVEL
+  catboost beta binary                       n  41  mean +0.0005 [-0.0003, +0.0013]  HL +0.0003 [+0.0000, +0.0007]  median +0.0002  ahead 15  raw p 0.037 LEVEL
+  catboost beta multiclass                   n  48  mean +0.0002 [-0.0003, +0.0006]  HL +0.0001 [-0.0001, +0.0003]  median +0.0000  ahead 24  raw p 0.51 LEVEL
+  xgboost isotonic binary                    n  41  mean +0.0009 [-0.0001, +0.0019]  HL +0.0004 [-0.0001, +0.0016]  median +0.0002  ahead 15  raw p 0.12 LEVEL
+  xgboost isotonic multiclass                n  48  mean +0.0009 [+0.0003, +0.0015]  HL +0.0005 [-0.0000, +0.0012]  median +0.0000  ahead 22  raw p 0.084 LEVEL
+  xgboost platt binary                       n  41  mean +0.0003 [-0.0001, +0.0008]  HL +0.0000 [-0.0002, +0.0007]  median +0.0000  ahead 20  raw p 0.53 LEVEL
+  xgboost platt multiclass                   n  48  mean +0.0000 [-0.0002, +0.0003]  HL -0.0000 [-0.0001, +0.0001]  median -0.0000  ahead 26  raw p 0.7 LEVEL
+  xgboost temperature binary                 n  41  mean +0.0001 [-0.0002, +0.0004]  HL -0.0000 [-0.0002, +0.0001]  median -0.0000  ahead 23  raw p 0.77 LEVEL
+  xgboost temperature multiclass             n  48  mean +0.0002 [+0.0000, +0.0005]  HL +0.0001 [-0.0000, +0.0002]  median +0.0000  ahead 21  raw p 0.11 LEVEL
+  xgboost beta binary                        n  41  mean +0.0005 [-0.0000, +0.0010]  HL +0.0001 [-0.0002, +0.0009]  median -0.0000  ahead 21  raw p 0.52 LEVEL
+  xgboost beta multiclass                    n  48  mean +0.0001 [-0.0002, +0.0003]  HL -0.0000 [-0.0002, +0.0002]  median -0.0001  ahead 26  raw p 0.73 LEVEL
+  lgbm isotonic binary                       n  41  mean +0.0012 [+0.0001, +0.0024]  HL +0.0005 [-0.0001, +0.0019]  median +0.0002  ahead 18  raw p 0.13
+  lgbm isotonic multiclass                   n  48  mean +0.0020 [+0.0011, +0.0031]  HL +0.0010 [+0.0003, +0.0025]  median +0.0004  ahead 16  raw p 0.00057
+  lgbm platt binary                          n  41  mean +0.0003 [-0.0002, +0.0008]  HL +0.0001 [-0.0001, +0.0004]  median -0.0000  ahead 21  raw p 0.61 LEVEL
+  lgbm platt multiclass                      n  48  mean +0.0004 [-0.0001, +0.0010]  HL +0.0001 [-0.0000, +0.0005]  median +0.0000  ahead 21  raw p 0.21 LEVEL
+  lgbm temperature binary                    n  41  mean +0.0000 [-0.0004, +0.0005]  HL +0.0000 [-0.0003, +0.0001]  median +0.0000  ahead 19  raw p 0.96 LEVEL
+  lgbm temperature multiclass                n  48  mean +0.0004 [+0.0001, +0.0008]  HL +0.0001 [-0.0000, +0.0003]  median +0.0000  ahead 22  raw p 0.22 LEVEL
+  lgbm beta binary                           n  41  mean +0.0004 [-0.0001, +0.0010]  HL +0.0001 [-0.0001, +0.0004]  median +0.0001  ahead 19  raw p 0.4 LEVEL
+  lgbm beta multiclass                       n  48  mean +0.0006 [+0.0000, +0.0011]  HL +0.0002 [-0.0000, +0.0006]  median +0.0001  ahead 22  raw p 0.088 LEVEL
+  random_forest isotonic binary              n  41  mean +0.0009 [-0.0003, +0.0022]  HL +0.0003 [-0.0003, +0.0013]  median +0.0001  ahead 18  raw p 0.38
+  random_forest isotonic multiclass          n  48  mean +0.0007 [+0.0001, +0.0014]  HL +0.0004 [+0.0000, +0.0011]  median +0.0001  ahead 19  raw p 0.03 LEVEL
+  random_forest platt binary                 n  41  mean +0.0002 [-0.0002, +0.0006]  HL +0.0001 [-0.0002, +0.0004]  median -0.0000  ahead 21  raw p 0.62 LEVEL
+  random_forest platt multiclass             n  48  mean +0.0001 [-0.0001, +0.0003]  HL +0.0001 [-0.0001, +0.0002]  median +0.0000  ahead 23  raw p 0.44 LEVEL
+  random_forest temperature binary           n  41  mean -0.0001 [-0.0004, +0.0003]  HL -0.0000 [-0.0002, +0.0002]  median +0.0000  ahead 20  raw p 0.74 LEVEL
+  random_forest temperature multiclass       n  48  mean +0.0001 [-0.0002, +0.0004]  HL +0.0000 [-0.0001, +0.0002]  median +0.0000  ahead 22  raw p 0.73 LEVEL
+  random_forest beta binary                  n  41  mean +0.0004 [-0.0001, +0.0009]  HL +0.0002 [-0.0000, +0.0007]  median +0.0001  ahead 16  raw p 0.1 LEVEL
+  random_forest beta multiclass              n  48  mean +0.0002 [-0.0001, +0.0005]  HL +0.0002 [-0.0000, +0.0005]  median +0.0000  ahead 22  raw p 0.12 LEVEL
+  svc isotonic binary                        n  41  mean +0.0002 [-0.0007, +0.0013]  HL -0.0001 [-0.0007, +0.0009]  median -0.0002  ahead 26  raw p 0.49 LEVEL
+  svc isotonic multiclass                    n  48  mean +0.0003 [-0.0004, +0.0009]  HL +0.0001 [-0.0002, +0.0006]  median +0.0000  ahead 22  raw p 0.49 LEVEL
+  svc platt binary                           n  41  mean +0.0002 [-0.0002, +0.0006]  HL +0.0001 [-0.0001, +0.0003]  median +0.0000  ahead 19  raw p 0.34 LEVEL
+  svc platt multiclass                       n  48  mean +0.0003 [+0.0001, +0.0004]  HL +0.0002 [+0.0001, +0.0003]  median +0.0001  ahead 18  raw p 0.00073 LEVEL
+  svc temperature binary                     n  41  mean +0.0004 [-0.0001, +0.0010]  HL +0.0000 [-0.0001, +0.0003]  median +0.0000  ahead 18  raw p 0.4 LEVEL
+  svc temperature multiclass                 n  48  mean +0.0001 [-0.0001, +0.0002]  HL +0.0000 [-0.0000, +0.0001]  median +0.0000  ahead 23  raw p 0.45 LEVEL
+  svc beta binary                            n  41  mean +0.0003 [-0.0001, +0.0008]  HL +0.0002 [-0.0001, +0.0005]  median +0.0001  ahead 15  raw p 0.21 LEVEL
+  svc beta multiclass                        n  48  mean +0.0003 [+0.0001, +0.0005]  HL +0.0002 [+0.0000, +0.0003]  median +0.0000  ahead 18  raw p 0.019 LEVEL
+  catboost_logloss isotonic binary           n  41  mean +0.0008 [-0.0006, +0.0021]  HL +0.0004 [-0.0001, +0.0015]  median +0.0000  ahead 17  raw p 0.19
+  catboost_logloss isotonic multiclass       n  48  mean +0.0009 [+0.0003, +0.0016]  HL +0.0005 [+0.0001, +0.0012]  median +0.0003  ahead 19  raw p 0.036 LEVEL
+  catboost_logloss platt binary              n  41  mean +0.0002 [-0.0001, +0.0007]  HL +0.0000 [-0.0002, +0.0002]  median +0.0000  ahead 20  raw p 0.71 LEVEL
+  catboost_logloss platt multiclass          n  48  mean +0.0000 [-0.0002, +0.0003]  HL +0.0000 [-0.0001, +0.0002]  median -0.0000  ahead 25  raw p 0.93 LEVEL
+  catboost_logloss temperature binary        n  41  mean +0.0002 [-0.0001, +0.0006]  HL +0.0000 [-0.0001, +0.0002]  median +0.0000  ahead 18  raw p 0.66 LEVEL
+  catboost_logloss temperature multiclass    n  48  mean +0.0002 [+0.0000, +0.0005]  HL +0.0000 [+0.0000, +0.0001]  median +0.0000  ahead 18  raw p 0.037 LEVEL
+  catboost_logloss beta binary               n  41  mean +0.0003 [-0.0002, +0.0008]  HL +0.0000 [-0.0002, +0.0002]  median +0.0000  ahead 18  raw p 0.79 LEVEL
+  catboost_logloss beta multiclass           n  48  mean +0.0000 [-0.0003, +0.0003]  HL +0.0000 [-0.0001, +0.0003]  median +0.0000  ahead 24  raw p 0.83 LEVEL
+  xgboost_logloss isotonic binary            n  41  mean +0.0002 [-0.0007, +0.0010]  HL +0.0001 [-0.0007, +0.0007]  median +0.0000  ahead 19  raw p 0.87 LEVEL
+  xgboost_logloss isotonic multiclass        n  48  mean +0.0011 [+0.0005, +0.0018]  HL +0.0007 [+0.0003, +0.0013]  median +0.0005  ahead 15  raw p 0.0012 LEVEL
+  xgboost_logloss platt binary               n  41  mean +0.0004 [+0.0000, +0.0007]  HL +0.0002 [-0.0000, +0.0006]  median +0.0001  ahead 17  raw p 0.11 LEVEL
+  xgboost_logloss platt multiclass           n  48  mean +0.0001 [-0.0001, +0.0002]  HL +0.0000 [-0.0001, +0.0002]  median +0.0000  ahead 22  raw p 0.54 LEVEL
+  xgboost_logloss temperature binary         n  41  mean +0.0002 [-0.0000, +0.0004]  HL +0.0000 [-0.0001, +0.0002]  median -0.0000  ahead 21  raw p 0.57 LEVEL
+  xgboost_logloss temperature multiclass     n  48  mean +0.0002 [+0.0000, +0.0005]  HL +0.0000 [+0.0000, +0.0002]  median +0.0000  ahead 20  raw p 0.058 LEVEL
+  xgboost_logloss beta binary                n  41  mean +0.0004 [-0.0000, +0.0008]  HL +0.0002 [-0.0000, +0.0007]  median +0.0001  ahead 17  raw p 0.14 LEVEL
+  xgboost_logloss beta multiclass            n  48  mean +0.0001 [-0.0001, +0.0003]  HL +0.0000 [-0.0002, +0.0002]  median +0.0000  ahead 23  raw p 0.91 LEVEL
+  lgbm_logloss isotonic binary               n  41  mean +0.0005 [-0.0003, +0.0015]  HL +0.0002 [-0.0004, +0.0010]  median +0.0000  ahead 20  raw p 0.58 LEVEL
+  lgbm_logloss isotonic multiclass           n  48  mean +0.0004 [-0.0001, +0.0009]  HL +0.0001 [-0.0002, +0.0006]  median +0.0000  ahead 22  raw p 0.48 LEVEL
+  lgbm_logloss platt binary                  n  41  mean +0.0003 [+0.0000, +0.0007]  HL +0.0001 [-0.0000, +0.0003]  median +0.0000  ahead 16  raw p 0.13 LEVEL
+  lgbm_logloss platt multiclass              n  48  mean +0.0001 [-0.0002, +0.0003]  HL +0.0000 [-0.0000, +0.0002]  median +0.0000  ahead 18  raw p 0.28 LEVEL
+  lgbm_logloss temperature binary            n  41  mean +0.0001 [-0.0002, +0.0003]  HL +0.0000 [-0.0001, +0.0002]  median +0.0000  ahead 18  raw p 0.51 LEVEL
+  lgbm_logloss temperature multiclass        n  48  mean +0.0002 [+0.0001, +0.0003]  HL +0.0001 [+0.0000, +0.0002]  median +0.0001  ahead 16  raw p 0.0077 LEVEL
+  lgbm_logloss beta binary                   n  41  mean +0.0004 [-0.0001, +0.0008]  HL +0.0001 [-0.0001, +0.0005]  median +0.0001  ahead 16  raw p 0.16 LEVEL
+  lgbm_logloss beta multiclass               n  48  mean -0.0001 [-0.0004, +0.0003]  HL +0.0001 [-0.0001, +0.0003]  median +0.0000  ahead 24  raw p 0.55 LEVEL
+
+Sweep (block 1): calibrator minus raw_A Brier, all-sizes population, mean over the boosters:
+  isotonic     binary     50: +0.0085  100: +0.0030  200: -0.0008  400: -0.0033
+  isotonic     multiclass 50: +0.0126  100: +0.0052  200: +0.0004  400: -0.0029
+  platt        binary     50: +0.0001  100: -0.0035  200: -0.0050  400: -0.0059
+  platt        multiclass 50: +0.0129  100: +0.0012  200: -0.0035  400: -0.0053
+  temperature  binary     50: -0.0002  100: -0.0013  200: -0.0018  400: -0.0020
+  temperature  multiclass 50: -0.0019  100: -0.0033  200: -0.0039  400: -0.0042
+  beta         binary     50: +0.0018  100: -0.0026  200: -0.0047  400: -0.0058
+  beta         multiclass 50: +0.0141  100: +0.0021  200: -0.0029  400: -0.0051
+
+Reliability, block 1 (boosters, primary population), top-label confidence deciles: mean confidence / accuracy:
+  raw_A        0.731/0.707 0.846/0.828 0.885/0.877 0.907/0.905 0.922/0.920 0.935/0.933 0.946/0.945 0.956/0.953 0.966/0.961 0.978/0.971
+  isotonic     0.719/0.711 0.838/0.830 0.883/0.877 0.910/0.903 0.927/0.920 0.941/0.933 0.953/0.944 0.964/0.955 0.974/0.963 0.986/0.972
+  venn_abers   0.657/0.706 0.800/0.828 0.853/0.876 0.884/0.904 0.905/0.921 0.921/0.933 0.935/0.945 0.947/0.955 0.957/0.964 0.970/0.974
+  platt        0.704/0.709 0.832/0.830 0.877/0.877 0.902/0.905 0.918/0.921 0.932/0.935 0.943/0.946 0.953/0.956 0.962/0.965 0.974/0.974
+  temperature  0.730/0.705 0.841/0.827 0.881/0.875 0.904/0.904 0.919/0.920 0.932/0.933 0.943/0.945 0.952/0.955 0.962/0.964 0.973/0.972
+  beta         0.706/0.709 0.832/0.829 0.877/0.877 0.902/0.905 0.919/0.921 0.932/0.935 0.943/0.946 0.953/0.956 0.963/0.964 0.974/0.974
+
+S1: strict retuning (split 0 of block 1; no tests). Mean over the datasets listed; (calibrated - raw_A) per arm,
+and the noise reference: retune - stored against retune2 - retune.
+  catboost  binary     beta         d_brier {'retune': -0.0299, 'retune2': -0.0207, 'stored': -0.0203}  d_ece {'retune': -0.0456, 'retune2': -0.03, 'stored': -0.0364}
+  catboost  binary     isotonic     d_brier {'retune': -0.0249, 'retune2': -0.0132, 'stored': -0.0176}  d_ece {'retune': -0.0391, 'retune2': -0.027, 'stored': -0.0366}
+  catboost  binary     platt        d_brier {'retune': -0.0294, 'retune2': -0.02, 'stored': -0.0199}  d_ece {'retune': -0.0401, 'retune2': -0.0219, 'stored': -0.0318}
+  catboost  binary     temperature  d_brier {'retune': -0.0257, 'retune2': -0.0153, 'stored': -0.0178}  d_ece {'retune': -0.0376, 'retune2': -0.0294, 'stored': -0.0385}
+  catboost  multiclass beta         d_brier {'retune': -0.0071, 'retune2': -0.0061, 'stored': -0.0043}  d_ece {'retune': 0.0001, 'retune2': -0.0022, 'stored': -0.0039}
+  catboost  multiclass isotonic     d_brier {'retune': -0.0021, 'retune2': -0.0036, 'stored': 0.0011}  d_ece {'retune': 0.0033, 'retune2': 0.0021, 'stored': 0.0025}
+  catboost  multiclass platt        d_brier {'retune': -0.0072, 'retune2': -0.006, 'stored': -0.0041}  d_ece {'retune': -0.0006, 'retune2': -0.0011, 'stored': -0.0057}
+  catboost  multiclass temperature  d_brier {'retune': -0.0045, 'retune2': -0.0043, 'stored': -0.0022}  d_ece {'retune': 0.0008, 'retune2': -0.0029, 'stored': -0.0101}
+  xgboost   binary     beta         d_brier {'retune': -0.0255, 'retune2': -0.02, 'stored': -0.0219}  d_ece {'retune': -0.0435, 'retune2': -0.0411, 'stored': -0.0469}
+  xgboost   binary     isotonic     d_brier {'retune': -0.022, 'retune2': -0.0183, 'stored': -0.0202}  d_ece {'retune': -0.0376, 'retune2': -0.0413, 'stored': -0.0416}
+  xgboost   binary     platt        d_brier {'retune': -0.0263, 'retune2': -0.0207, 'stored': -0.023}  d_ece {'retune': -0.0437, 'retune2': -0.0356, 'stored': -0.0423}
+  xgboost   binary     temperature  d_brier {'retune': -0.0241, 'retune2': -0.0213, 'stored': -0.0191}  d_ece {'retune': -0.0512, 'retune2': -0.0473, 'stored': -0.0447}
+  xgboost   multiclass beta         d_brier {'retune': -0.0063, 'retune2': -0.0048, 'stored': -0.0066}  d_ece {'retune': 0.0004, 'retune2': 0.0062, 'stored': -0.0025}
+  xgboost   multiclass isotonic     d_brier {'retune': -0.003, 'retune2': -0.0023, 'stored': -0.0035}  d_ece {'retune': 0.004, 'retune2': 0.0022, 'stored': 0.0036}
+  xgboost   multiclass platt        d_brier {'retune': -0.006, 'retune2': -0.0046, 'stored': -0.0061}  d_ece {'retune': 0.0028, 'retune2': 0.0063, 'stored': -0.0004}
+  xgboost   multiclass temperature  d_brier {'retune': -0.0041, 'retune2': -0.0021, 'stored': -0.0044}  d_ece {'retune': -0.0035, 'retune2': -0.0013, 'stored': -0.0018}
+PR AUC on C minus on test (selection optimism), mean over datasets:
+model     arm    
+catboost  retune     0.0039
+          retune2    0.0035
+          stored     0.0049
+xgboost   retune     0.0029
+          retune2    0.0012
+          stored     0.0025
+Platt slope fitted on C against fitted on the test rows (binary):
+                  slope_C  slope_test
+model    arm                         
+catboost retune     1.382       1.241
+         retune2    1.238       1.184
+         stored     1.513       1.354
+xgboost  retune     1.296       1.283
+         retune2    1.136       1.157
+         stored     2.044       2.037

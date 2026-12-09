@@ -741,6 +741,132 @@ CatBoost. For LightGBM that share does not move (39 % to 40 %), but
 is chosen in 23 % of folds instead of 35 %. These are candidates, not a tested
 mechanism.
 
+## Calibration on rows the model never saw, and what it costs
+
+A Platt or temperature map fitted on held-out rows repairs the boosters tuned on PR AUC
+and does nothing for the log-loss twins. Isotonic needs about 200 calibration rows to
+pay off, and on multiclass the rows held out for calibration cost about what the map
+gains.
+
+B8 (`calibration_strict_split_plan.md`, `scripts/calibration_strict_split.py`,
+`results/calibration_strict_split.{csv,txt}`) refits each model on 9/16 of a dataset
+with the stored hyperparameters (`raw_A`), fits the calibrator on a disjoint 3/16 (C)
+and scores the remaining 4/16. T_f is the outer training part (12/16), `raw_full` the
+uncalibrated model trained on all of it, and the twin the same booster tuned on log
+loss. Blocks 1 and 2 are primary; block 0 reuses the seed of the tuning folds.
+Primary population: 89 datasets whose C has at least 50 rows in every outer fold
+(c_min, 41 binary, 48 multiclass; median |C| 304). In 57 of them the rarest class has
+fewer than 50 rows in C, in 17 fewer than 10. Primary metric Brier, summed over both
+classes; difference = calibrated minus `raw_A`, negative is better. Mean over CatBoost,
+XGBoost and LightGBM, Holm over 8:
+
+| contrast | binary | multiclass | Holm p (max) |
+|---|---|---|---|
+| Platt - raw | -0.0225 | -0.0106 | 4e-8 |
+| isotonic - raw | -0.0162 | -0.0065 | 1.3e-4 |
+| temperature - raw | -0.0128 | -0.0073 | 7e-8 |
+| Platt - isotonic | -0.0063 | -0.0041 | 4e-5 |
+
+The means are skewed. Binary Platt: mean -0.0225, Hodges-Lehmann -0.0166, median
+-0.0100; five datasets carry half of the mean (the two hill-valley sets, about -0.12
+each), -0.0131 without them. Binary isotonic: mean -0.0162, median -0.0031, worse than
+raw on 11 of 41. The signs hold on all 108 datasets and on the 72 with c_min of at
+least 100 (Platt - raw, binary -0.0226 and -0.0183); isotonic binary on all 108 is the
+weak one (raw p = 0.019).
+
+Per model, Platt, beta and temperature gain on every booster tuned on PR AUC and on
+`random_forest`; isotonic and Venn-ABERS do not gain uniformly, and Venn-ABERS does not
+help on multiclass (CatBoost +0.0004). `svc` already contains a Platt map and gains
+nothing from another. The log-loss twins gain nothing from Platt, temperature or beta
+(means within 0.0006 of raw, every interval inside ±0.002); isotonic is worse by 0.004
+to 0.007, Venn-ABERS by 0.005 to 0.009.
+
+What the held-out rows cost, descriptive and not pre-specified (calibrated A-model minus
+the same booster's `raw_full`, Brier):
+
+| | binary | multiclass |
+|---|---|---|
+| Platt | -0.0166 [-0.0255, -0.0090] | -0.0020 [-0.0063, +0.0027], p = 0.12 |
+| isotonic | -0.0102, p = 0.12 | +0.0021, p = 0.25 |
+| Platt, mean of the four A-models (cross-fit) | -0.0217 | -0.0079 |
+
+Training on A instead of all of T_f costs +0.0049 (binary) and +0.0079 (multiclass) for
+all eight models. So on multiclass no single held-out calibrator is separable from
+training on everything, and only the four-model cross-fit is.
+
+- Against the twin's `raw_full` (K, Holm over 4): the PR AUC-tuned model with Platt on
+  C is worse by +0.0041 (binary) and +0.0070 (multiclass), Holm p < 1e-4. That is the
+  twin's own `raw_A` minus `raw_full` (+0.0040, +0.0074): at equal training rows Platt
+  on C against the twin's `raw_A` is +0.0001 [-0.0021, +0.0023] (binary, not level) and
+  -0.0004 [-0.0017, +0.0009] (multiclass, inside ±0.002). This is Brier only: against
+  the twin's `raw_full` the cross-fit is still worse on ECE (+0.0051 binary, +0.0121
+  multiclass), and Platt on C loses PR AUC (-0.0018 binary, -0.0052 multiclass).
+- The cross-fit average is four A-models, each Platt-calibrated on its own C, so it is a
+  four-model ensemble at four times the cost; averaging the four raw A-models alone
+  gains -0.0094 and -0.0086. On Brier it is not separable from the twin (binary -0.0010
+  [-0.0038, +0.0014], multiclass +0.0011 [-0.0007, +0.0029]).
+- Size sweep (datasets of about 2,100 rows or more, C of 50 to 400, boosters; Brier
+  against `raw_A`):
+
+  | C rows | isotonic bin / multi | Platt bin / multi | temperature bin / multi |
+  |---|---|---|---|
+  | 50 | +0.0085 / +0.0126 | +0.0001 / +0.0129 | -0.0002 / -0.0019 |
+  | 100 | +0.0030 / +0.0052 | -0.0035 / +0.0012 | -0.0013 / -0.0033 |
+  | 200 | -0.0008 / +0.0004 | -0.0050 / -0.0035 | -0.0018 / -0.0039 |
+  | 400 | -0.0033 / -0.0029 | -0.0059 / -0.0053 | -0.0020 / -0.0042 |
+
+  At 50 rows multiclass Platt is as harmful as isotonic and only temperature is safe; at
+  400 isotonic is not separable from raw. Slope of (Platt - isotonic) on log2 of the size:
+  binary +0.0020 (Holm p = 0.022), multiclass -0.0008 (Holm p = 0.85). The binary slope
+  means isotonic closes on Platt by 0.002 per doubling, but Platt is still ahead at 400
+  (lead -0.0084 at 50, -0.0026 at 400). Real datasets with |C| under 100 gain more from
+  Platt (multiclass -0.0388) because their raw models are worse, so only the sweep
+  separates the effect of size.
+- Controls: an isotonic map fitted on the training rows is worse than raw (multiclass
+  +0.0389, binary +0.0055 not separable); a map fitted and scored on the test rows,
+  an optimistic bound, gives -0.0440 and -0.0352.
+- Block 0 (seed reuse), minus the primary blocks: 59 of 64 (model, calibrator, task)
+  differences have an interval inside ±0.002, and the other five are isotonic and
+  positive (0.0008 to 0.0020). 61 of 64 means are positive: with the seed of the tuning
+  folds the calibration looks worse, not better, by about a fifth of the multiclass
+  isotonic gain (+0.0012 pooled over the boosters) and by at most 0.0005 for Platt,
+  temperature and beta. This bounds only the extra effect of reusing the fold alignment;
+  in every block C lay inside the tuning data. S1 is the direct check.
+- PR AUC, binary: isotonic -0.0283, Venn-ABERS -0.0136; Platt -0.0001, beta and
+  temperature below 0.0001 in the mean (37 to 39 of 41 datasets exactly zero). Breaking
+  the ties of isotonic and Venn-ABERS by the raw score restores PR AUC exactly, so
+  the whole loss is ties.
+- ECE and smooth ECE move the same way as Brier for Platt and isotonic against raw;
+  Platt - isotonic ECE is -0.0052 on binary (raw p = 0.0012) and +0.0021 on multiclass
+  (raw p = 0.53). Log loss with the true-class probability floored at 1e-6 is worse than
+  raw by +0.063 (binary) and +0.112 (multiclass) for isotonic, but the number is set by
+  the floor: at the usual 1e-3 floor it is -0.0071 and +0.0111, both indistinguishable
+  from raw.
+- S1, retuning on the strict split (16 datasets, 8 binary per model, split 0 of block 1,
+  no tests): Platt against raw Brier, binary, stored / retuned / retuned with another
+  seed: CatBoost -0.0199 / -0.0294 / -0.0200, XGBoost -0.0230 / -0.0263 / -0.0207.
+  Retuning moves the gain by about as much as reseeding the sampler (CatBoost -0.0095
+  against +0.0094), so S1 shows that the gain persists and cannot resolve anything below
+  about 0.01.
+- S2, simulation with a known truth (20 binary datasets, a beta-shaped truth that favors
+  Platt and beta; `results/calibration_noise_floor.txt`): top-label ECE of the raw scores
+  reads +0.011 above the true error; of Platt maps +0.005 at 50 calibration rows and
+  +0.017 at 400; isotonic +0.002 to +0.009. The bias of the Platt - isotonic ECE contrast
+  is +0.002 to +0.008 against Platt, the size of the -0.0052 and +0.0021 above, so those
+  ECE contrasts are indicative only. The true error is taken per fold map, not for the
+  pooled four-fold output the estimator sees, which may inflate the rise with size. Brier
+  minus its oracle is unbiased by construction.
+
+Against the earlier sections: "the ceiling" and "the repair that closes most of it
+costs more ranking" in [Post-hoc calibration](#post-hoc-calibration-does-not-buy-the-gap-and-it-is-not-free)
+hold for isotonic and Venn-ABERS only; Platt gains more Brier at no PR AUC cost. In
+[Tuning on log loss](#tuning-on-log-loss-buys-the-calibration-that-repair-could-not),
+the gap on Brier at equal training rows is closed by Platt on C; what stays is that
+tuning on log loss needs no held-out rows, and the twin keeps its lead on ECE
+(primary means 0.0303 and 0.0266 against 0.0337 and 0.0338 for Platt).
+
+ResNet and MLP, block 1, 108 datasets each, are in the csv without tests.
+
 ## Ensembles over the stored predictions never help
 
 Every model stores per-fold probability matrices, so combining them costs arithmetic

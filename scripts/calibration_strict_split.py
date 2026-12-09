@@ -912,6 +912,7 @@ def audit(n=20, seed=0):
         labels = joblib.load(ckpt_path(r.model))[r.dataset]["labels"]
         probs = list(entry["test_scores"]) if r.variant == "raw_A" else [
             honest_fit(r.variant, c, l)(t) for c, l, t in zip(entry["C_scores"], entry["C_labels"], entry["test_scores"])]
+        probs = [pp.astype(np.float64) for pp in probs]  # stored scores are float32; sum in float64 as the package does
         y, p = np.concatenate(labels), np.vstack(probs)
         got = {"ece": own_ece(y, p), "brier": own_brier(y, p),
                "prauc": float(np.mean([own_prauc(l, pp) for l, pp in zip(labels, probs)]))}

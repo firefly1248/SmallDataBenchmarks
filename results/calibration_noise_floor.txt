@@ -1,0 +1,58 @@
+Bias of the calibration estimators with a known truth (calibration_strict_split_plan.md, S2).
+
+Truth g(s): a beta calibration of the labels on all stored raw class scores of a binary dataset
+(model ``catboost``). Per dataset, calibration set size n_c and draw: four folds, each with n_c
+calibration rows and a test fold of the dataset's real fold size, resampled from the empirical
+scores with labels ~ Bernoulli(g(score)); isotonic, Platt, temperature and beta are fitted on each
+fold's calibration rows and applied to its test fold; the four test folds are pooled.
+
+True error of a fitted map: on a fixed sample of 100,000 scores from the same empirical
+distribution, with expected labels g(s) in place of draws, the gap |mean g - mean mapped score|
+per distinct mapped value (isotonic) or per 200 equal-mass bins (continuous maps and ``raw``),
+weighted by bin size; for the positive-class score and for the top-label confidence. The four
+folds' maps are averaged weighted by test size. Brier: the true Brier of the mapped score minus
+that of g. Estimators: top-label ECE, positive-class ECE (``classwise_ece`` of the two columns
+[1 - p, p]; on binary data both columns carry the same gap), smooth ECE, Brier minus its oracle.
+
+
+top_ece: estimator minus truth, mean and SD over datasets x draws, by n_c
+  n_c  50  raw +0.0110 (sd 0.0164)  isotonic +0.0022 (sd 0.0129)  platt +0.0046 (sd 0.0150)  temperature +0.0030 (sd 0.0161)  beta +0.0031 (sd 0.0160)
+  n_c 100  raw +0.0106 (sd 0.0167)  isotonic +0.0044 (sd 0.0138)  platt +0.0098 (sd 0.0166)  temperature +0.0061 (sd 0.0166)  beta +0.0088 (sd 0.0169)
+  n_c 200  raw +0.0107 (sd 0.0170)  isotonic +0.0065 (sd 0.0145)  platt +0.0139 (sd 0.0184)  temperature +0.0091 (sd 0.0164)  beta +0.0138 (sd 0.0189)
+  n_c 400  raw +0.0106 (sd 0.0167)  isotonic +0.0089 (sd 0.0156)  platt +0.0168 (sd 0.0199)  temperature +0.0110 (sd 0.0169)  beta +0.0172 (sd 0.0203)
+
+pos_ece: estimator minus truth, mean and SD over datasets x draws, by n_c
+  n_c  50  raw +0.0109 (sd 0.0165)  isotonic -0.0022 (sd 0.0123)  platt -0.0006 (sd 0.0159)  temperature +0.0024 (sd 0.0155)  beta -0.0024 (sd 0.0171)
+  n_c 100  raw +0.0107 (sd 0.0166)  isotonic +0.0002 (sd 0.0130)  platt +0.0052 (sd 0.0171)  temperature +0.0061 (sd 0.0162)  beta +0.0040 (sd 0.0175)
+  n_c 200  raw +0.0106 (sd 0.0165)  isotonic +0.0030 (sd 0.0140)  platt +0.0098 (sd 0.0186)  temperature +0.0087 (sd 0.0164)  beta +0.0096 (sd 0.0194)
+  n_c 400  raw +0.0108 (sd 0.0169)  isotonic +0.0060 (sd 0.0154)  platt +0.0136 (sd 0.0206)  temperature +0.0109 (sd 0.0170)  beta +0.0138 (sd 0.0211)
+
+smooth: estimator minus truth, mean and SD over datasets x draws, by n_c
+  n_c  50  raw +0.0010 (sd 0.0138)  isotonic -0.0095 (sd 0.0156)  platt -0.0065 (sd 0.0109)  temperature -0.0079 (sd 0.0162)  beta -0.0083 (sd 0.0113)
+  n_c 100  raw +0.0007 (sd 0.0140)  isotonic -0.0061 (sd 0.0126)  platt -0.0009 (sd 0.0088)  temperature -0.0043 (sd 0.0147)  beta -0.0018 (sd 0.0090)
+  n_c 200  raw +0.0008 (sd 0.0145)  isotonic -0.0027 (sd 0.0102)  platt +0.0033 (sd 0.0083)  temperature -0.0014 (sd 0.0132)  beta +0.0033 (sd 0.0083)
+  n_c 400  raw +0.0007 (sd 0.0145)  isotonic +0.0000 (sd 0.0080)  platt +0.0065 (sd 0.0087)  temperature +0.0003 (sd 0.0131)  beta +0.0070 (sd 0.0087)
+
+brier: estimator minus truth, mean and SD over datasets x draws, by n_c
+  n_c  50  raw -0.0002 (sd 0.0114)  isotonic -0.0002 (sd 0.0155)  platt -0.0002 (sd 0.0121)  temperature -0.0003 (sd 0.0132)  beta -0.0002 (sd 0.0124)
+  n_c 100  raw -0.0000 (sd 0.0112)  isotonic +0.0001 (sd 0.0144)  platt -0.0001 (sd 0.0121)  temperature -0.0000 (sd 0.0126)  beta -0.0001 (sd 0.0123)
+  n_c 200  raw -0.0001 (sd 0.0118)  isotonic +0.0002 (sd 0.0142)  platt +0.0000 (sd 0.0127)  temperature -0.0001 (sd 0.0131)  beta +0.0001 (sd 0.0129)
+  n_c 400  raw +0.0001 (sd 0.0112)  isotonic +0.0003 (sd 0.0130)  platt +0.0002 (sd 0.0122)  temperature +0.0002 (sd 0.0124)  beta +0.0002 (sd 0.0122)
+
+Contrasts, estimator minus truth of (calibrator minus raw) and (platt minus isotonic):
+  top_ece  n_c  50  isotonic-raw -0.0088 (sd 0.0186)  platt-raw -0.0064 (sd 0.0178)  temperature-raw -0.0080 (sd 0.0145)  beta-raw -0.0079 (sd 0.0180)  platt-isotonic +0.0024 (sd 0.0154)
+  top_ece  n_c 100  isotonic-raw -0.0062 (sd 0.0188)  platt-raw -0.0008 (sd 0.0179)  temperature-raw -0.0044 (sd 0.0136)  beta-raw -0.0018 (sd 0.0178)  platt-isotonic +0.0054 (sd 0.0141)
+  top_ece  n_c 200  isotonic-raw -0.0042 (sd 0.0184)  platt-raw +0.0031 (sd 0.0186)  temperature-raw -0.0017 (sd 0.0126)  beta-raw +0.0031 (sd 0.0186)  platt-isotonic +0.0073 (sd 0.0133)
+  top_ece  n_c 400  isotonic-raw -0.0017 (sd 0.0174)  platt-raw +0.0062 (sd 0.0191)  temperature-raw +0.0004 (sd 0.0118)  beta-raw +0.0066 (sd 0.0189)  platt-isotonic +0.0079 (sd 0.0125)
+  pos_ece  n_c  50  isotonic-raw -0.0130 (sd 0.0186)  platt-raw -0.0115 (sd 0.0163)  temperature-raw -0.0084 (sd 0.0131)  beta-raw -0.0133 (sd 0.0165)  platt-isotonic +0.0015 (sd 0.0155)
+  pos_ece  n_c 100  isotonic-raw -0.0105 (sd 0.0169)  platt-raw -0.0055 (sd 0.0146)  temperature-raw -0.0046 (sd 0.0120)  beta-raw -0.0067 (sd 0.0144)  platt-isotonic +0.0049 (sd 0.0137)
+  pos_ece  n_c 200  isotonic-raw -0.0077 (sd 0.0152)  platt-raw -0.0009 (sd 0.0138)  temperature-raw -0.0019 (sd 0.0104)  beta-raw -0.0010 (sd 0.0143)  platt-isotonic +0.0068 (sd 0.0126)
+  pos_ece  n_c 400  isotonic-raw -0.0048 (sd 0.0138)  platt-raw +0.0028 (sd 0.0141)  temperature-raw +0.0001 (sd 0.0096)  beta-raw +0.0030 (sd 0.0140)  platt-isotonic +0.0076 (sd 0.0118)
+  smooth   n_c  50  isotonic-raw -0.0105 (sd 0.0202)  platt-raw -0.0075 (sd 0.0169)  temperature-raw -0.0088 (sd 0.0146)  beta-raw -0.0093 (sd 0.0174)  platt-isotonic +0.0030 (sd 0.0160)
+  smooth   n_c 100  isotonic-raw -0.0068 (sd 0.0189)  platt-raw -0.0017 (sd 0.0164)  temperature-raw -0.0050 (sd 0.0129)  beta-raw -0.0026 (sd 0.0165)  platt-isotonic +0.0051 (sd 0.0133)
+  smooth   n_c 200  isotonic-raw -0.0035 (sd 0.0184)  platt-raw +0.0025 (sd 0.0176)  temperature-raw -0.0022 (sd 0.0123)  beta-raw +0.0026 (sd 0.0174)  platt-isotonic +0.0060 (sd 0.0112)
+  smooth   n_c 400  isotonic-raw -0.0007 (sd 0.0168)  platt-raw +0.0058 (sd 0.0181)  temperature-raw -0.0004 (sd 0.0116)  beta-raw +0.0063 (sd 0.0175)  platt-isotonic +0.0064 (sd 0.0094)
+  brier    n_c  50  isotonic-raw -0.0000 (sd 0.0097)  platt-raw +0.0000 (sd 0.0058)  temperature-raw -0.0001 (sd 0.0049)  beta-raw +0.0000 (sd 0.0060)  platt-isotonic +0.0000 (sd 0.0067)
+  brier    n_c 100  isotonic-raw +0.0001 (sd 0.0083)  platt-raw -0.0000 (sd 0.0054)  temperature-raw +0.0000 (sd 0.0043)  beta-raw -0.0000 (sd 0.0056)  platt-isotonic -0.0001 (sd 0.0053)
+  brier    n_c 200  isotonic-raw +0.0002 (sd 0.0071)  platt-raw +0.0001 (sd 0.0050)  temperature-raw +0.0000 (sd 0.0041)  beta-raw +0.0001 (sd 0.0052)  platt-isotonic -0.0002 (sd 0.0042)
+  brier    n_c 400  isotonic-raw +0.0001 (sd 0.0061)  platt-raw +0.0000 (sd 0.0047)  temperature-raw +0.0000 (sd 0.0039)  beta-raw +0.0001 (sd 0.0049)  platt-isotonic -0.0001 (sd 0.0034)
