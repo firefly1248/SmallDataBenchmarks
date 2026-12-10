@@ -1,0 +1,145 @@
+Exploratory, stored scores only, no fits. 41 binary datasets with c_min >= 50 (23 with c_min < 200).
+y = calibrator Brier minus raw_A Brier on test, mean of blocks 1 and 2; Brier sums both classes. Negative y is a gain.
+worse / better count y > 0 / y < 0; worse2 / better2 count |y| beyond the study margin of 0.002.
+platt is the repo's Platt fit (smoothed targets, slope bounded to [0, 30]), not a plain logistic fit; lr_logit_nopen is the plain one.
+lr_prob_c1 is P1-style: ridge C=1 logistic fit on the probability itself; lr_prob_nopen drops the penalty.
+ECE_C is one 15-bin ECE of the scores pooled over C of the four splits and the outer folds (a mixture of 16 A-models;
+every row of the dataset three times); test ECE is the mean over four splits of an ECE on the test rows. Levels are not
+comparable between them, ranks are. C is disjoint from test inside one outer fold only; at dataset level the two sides
+see the same labels, so Spearman(ECE_C, raw ECE on test) is a consistency check, not out-of-sample evidence. For the
+twins ECE_C is mostly the estimator's noise floor and falls with c_min; read the partial correlations given c_min.
+Spearman(rel_C, y) for platt is close to an identity (a good calibrator removes the reliability term).
+Rows are not independent: three boosters share the datasets, the two arms share them, quartile bins hold 4 to 5 datasets.
+Tuned and twin checkpoints come from different dates (xgboost and lgbm Aug 7, catboost Oct 5, twins Oct 10); the registry
+says only the tuning metric differs, nothing here checks library or run differences.
+
+== Check 1: raw miscalibration on C against the calibrators' effect on test ==
+
+tuned PR AUC: dataset means over three boosters (41 datasets)
+  Spearman(ECE_C, raw ECE on test) 0.99; Spearman(ECE_C, c_min) -0.70
+  platt: Spearman(c_min, y) +0.58
+    all           n=41  Spearman(ECE_C, y) -0.91 (p <0.001); partial given c_min -0.87  Spearman(rel_C, y) -0.97 (p <0.001); partial -0.95
+    c_min < 200   n=23  Spearman(ECE_C, y) -0.91 (p <0.001)  Spearman(rel_C, y) -0.95 (p <0.001)
+    c_min >= 200  n=18  Spearman(ECE_C, y) -0.78 (p <0.001)  Spearman(rel_C, y) -0.89 (p <0.001)
+  lr_prob_c1: Spearman(c_min, y) -0.50
+    all           n=41  Spearman(ECE_C, y) +0.15 (p 0.364); partial given c_min -0.32  Spearman(rel_C, y) +0.00 (p 0.978); partial -0.45
+    c_min < 200   n=23  Spearman(ECE_C, y) +0.28 (p 0.188)  Spearman(rel_C, y) +0.17 (p 0.438)
+    c_min >= 200  n=18  Spearman(ECE_C, y) -0.24 (p 0.328)  Spearman(rel_C, y) -0.46 (p 0.053)
+  platt, quartiles of ECE_C over 41 dataset means, all datasets:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  11        0.0121   -0.0008   -0.0014   0/11    0/11     2/11 
+    Q2  10        0.0284   -0.0067   -0.0080   0/10    0/10     9/10 
+    Q3  10        0.0603   -0.0218   -0.0220   0/10    0/10    10/10 
+    Q4  10        0.0992   -0.0434   -0.0608   0/10    0/10    10/10 
+  platt, quartiles of ECE_C over 18 dataset means, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1   5        0.0059   -0.0008   -0.0009   0/5     0/5      0/5  
+    Q2   4        0.0136   -0.0020   -0.0025   0/4     0/4      2/4  
+    Q3   4        0.0227   -0.0059   -0.0058   0/4     0/4      3/4  
+    Q4   5        0.0501   -0.0497   -0.0611   0/5     0/5      5/5  
+  lr_prob_c1, quartiles of ECE_C over 41 dataset means, all datasets:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  11        0.0121   +0.0024   +0.0036   8/11    6/11     0/11 
+    Q2  10        0.0284   +0.0030   +0.0037   8/10    6/10     2/10 
+    Q3  10        0.0603   +0.0049   +0.0047   7/10    5/10     2/10 
+    Q4  10        0.0992   +0.0122   -0.0082   6/10    6/10     3/10 
+  lr_prob_c1, quartiles of ECE_C over 18 dataset means, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1   5        0.0059   +0.0002   +0.0007   3/5     1/5      0/5  
+    Q2   4        0.0136   +0.0026   +0.0022   3/4     3/4      0/4  
+    Q3   4        0.0227   +0.0018   +0.0010   3/4     2/4      1/4  
+    Q4   5        0.0501   -0.0418   -0.0544   2/5     1/5      3/5  
+  platt, quartiles of ECE_C over 54 model-dataset cells, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  14        0.0033   -0.0004   -0.0006   2/14    0/14     1/14 
+    Q2  13        0.0112   -0.0011   -0.0010   2/13    0/13     3/13 
+    Q3  13        0.0216   -0.0024   -0.0060   0/13    0/13     8/13 
+    Q4  14        0.0697   -0.0469   -0.0664   0/14    0/14    13/14 
+  lr_prob_c1, quartiles of ECE_C over 54 model-dataset cells, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  14        0.0033   +0.0013   +0.0018  14/14    5/14     0/14 
+    Q2  13        0.0112   +0.0040   +0.0033  10/13    9/13     0/13 
+    Q3  13        0.0216   +0.0035   +0.0002  10/13   10/13     3/13 
+    Q4  14        0.0697   -0.0349   -0.0599   4/14    4/14     7/14 
+
+twins: dataset means over three boosters (41 datasets)
+  Spearman(ECE_C, raw ECE on test) 0.97; Spearman(ECE_C, c_min) -0.74
+  platt: Spearman(c_min, y) -0.44
+    all           n=41  Spearman(ECE_C, y) +0.17 (p 0.298); partial given c_min -0.26  Spearman(rel_C, y) -0.00 (p 0.980); partial -0.40
+    c_min < 200   n=23  Spearman(ECE_C, y) -0.22 (p 0.321)  Spearman(rel_C, y) -0.26 (p 0.239)
+    c_min >= 200  n=18  Spearman(ECE_C, y) -0.44 (p 0.064)  Spearman(rel_C, y) -0.73 (p <0.001)
+  lr_prob_c1: Spearman(c_min, y) -0.80
+    all           n=41  Spearman(ECE_C, y) +0.59 (p <0.001); partial given c_min +0.00  Spearman(rel_C, y) +0.47 (p 0.002); partial -0.08
+    c_min < 200   n=23  Spearman(ECE_C, y) +0.37 (p 0.083)  Spearman(rel_C, y) +0.42 (p 0.045)
+    c_min >= 200  n=18  Spearman(ECE_C, y) +0.16 (p 0.531)  Spearman(rel_C, y) +0.10 (p 0.693)
+  platt, quartiles of ECE_C over 41 dataset means, all datasets:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  11        0.0060   -0.0000   -0.0001   5/11    0/11     0/11 
+    Q2  10        0.0137   -0.0001   +0.0005   5/10    2/10     0/10 
+    Q3  10        0.0254   +0.0006   +0.0003   7/10    0/10     1/10 
+    Q4  10        0.0394   +0.0005   -0.0004   6/10    1/10     3/10 
+  platt, quartiles of ECE_C over 18 dataset means, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1   5        0.0010   -0.0001   -0.0002   1/5     0/5      0/5  
+    Q2   4        0.0061   +0.0001   +0.0001   3/4     0/4      0/4  
+    Q3   4        0.0106   -0.0001   -0.0001   2/4     0/4      0/4  
+    Q4   5        0.0234   -0.0005   -0.0018   0/5     0/5      2/5  
+  lr_prob_c1, quartiles of ECE_C over 41 dataset means, all datasets:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  11        0.0060   +0.0026   +0.0030  11/11    7/11     0/11 
+    Q2  10        0.0137   +0.0096   +0.0105  10/10   10/10     0/10 
+    Q3  10        0.0254   +0.0136   +0.0121   8/10    8/10     2/10 
+    Q4  10        0.0394   +0.0283   +0.0246   9/10    9/10     1/10 
+  lr_prob_c1, quartiles of ECE_C over 18 dataset means, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1   5        0.0010   +0.0003   +0.0014   5/5     1/5      0/5  
+    Q2   4        0.0061   +0.0033   +0.0038   4/4     4/4      0/4  
+    Q3   4        0.0106   +0.0056   +0.0064   4/4     4/4      0/4  
+    Q4   5        0.0234   +0.0022   +0.0018   3/5     3/5      2/5  
+  platt, quartiles of ECE_C over 54 model-dataset cells, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  14        0.0008   -0.0001   -0.0002   5/14    0/14     0/14 
+    Q2  13        0.0059   +0.0000   -0.0000   8/13    0/13     0/13 
+    Q3  13        0.0109   +0.0000   +0.0001   7/13    0/13     0/13 
+    Q4  14        0.0191   -0.0005   -0.0019   2/14    0/14     3/14 
+  lr_prob_c1, quartiles of ECE_C over 54 model-dataset cells, c_min >= 200:
+         n  median ECE_C  median y    mean y   worse  worse2  better2
+    Q1  14        0.0008   +0.0003   +0.0014  14/14    3/14     0/14 
+    Q2  13        0.0059   +0.0032   +0.0035  13/13   11/13     0/13 
+    Q3  13        0.0109   +0.0061   +0.0056  12/13   11/13     0/13 
+    Q4  14        0.0191   +0.0041   +0.0023   8/14    8/14     3/14 
+
+Cells worse than raw_A (y > 0), model-dataset cells of the six boosters:
+  arm                     rows           platt  lr_logit_nopen   lr_prob_nopen      lr_prob_c1
+  tuned PR AUC             all           9/123          14/123          47/123          94/123
+  tuned PR AUC    c_min >= 200            4/54            5/54           29/54           38/54
+  twins                    all          70/123          78/123         101/123         113/123
+  twins           c_min >= 200           22/54           22/54           43/54           47/54
+
+== Check 2: hyperparameters selected under PR AUC and under log loss (twin minus PR AUC-tuned) ==
+lr, n, l2, leaf: means of log10 of the selected value (leaf = min_child_weight for xgboost, min_child_samples for lgbm); depth: raw for catboost and xgboost, log2(num_leaves) for lgbm; balanced: share of the 4 outer folds with class_weight=balanced (lgbm only).
+Holm over all 15 features of the three boosters, separately for the Wilcoxon and the Spearman family. nonzero = datasets with a nonzero difference (the Wilcoxon n). Spearman is between the difference and the raw ECE shift. The seed-1 columns repeat the lgbm difference with the other sampler seed.
+
+catboost: raw ECE shift -0.0339 (median -0.0122); lower in the twin on 37 of 41
+  feature      tuned     twin     diff  nonzero  Wilcoxon p    Holm  Spearman       p    Holm
+  lr          -1.657   -1.446   +0.211       41       0.010   0.120     -0.15   0.365   1.000
+  n            2.431    2.423   -0.008       41       0.848   1.000     +0.07   0.649   1.000
+  depth        6.238    5.073   -1.165       33      <0.001   0.002     +0.36   0.020   0.295
+  l2          -0.793   -0.860   -0.067       41       0.827   1.000     +0.09   0.561   1.000
+
+xgboost: raw ECE shift -0.0243 (median -0.0096); lower in the twin on 38 of 41
+  feature      tuned     twin     diff  nonzero  Wilcoxon p    Holm  Spearman       p    Holm
+  lr          -1.622   -1.518   +0.103       41       0.103   1.000     -0.20   0.210   1.000
+  n            2.434    2.469   +0.035       41       0.456   1.000     -0.02   0.904   1.000
+  depth        5.933    6.061   +0.128       40       0.814   1.000     +0.26   0.106   1.000
+  l2          -3.380   -3.812   -0.432       41       0.184   1.000     +0.13   0.412   1.000
+  leaf         0.395    0.371   -0.024       39       0.748   1.000     +0.21   0.187   1.000
+
+lgbm: raw ECE shift -0.0346 (median -0.0180); lower in the twin on 40 of 41
+  feature      tuned     twin     diff  nonzero  Wilcoxon p    Holm  Spearman       p    Holm  seed-1 diff  seed-1 p
+  lr          -1.635   -1.514   +0.121       41       0.171   1.000     -0.27   0.088   1.000       +0.098     0.124
+  n            2.437    2.389   -0.048       41       0.071   0.786     +0.03   0.864   1.000       -0.031     0.100
+  depth        6.844    7.001   +0.157       41       0.221   1.000     +0.06   0.702   1.000       -0.219     0.297
+  l2          -3.235   -3.372   -0.137       41       0.513   1.000     -0.08   0.623   1.000       +0.602     0.035
+  leaf         1.323    1.433   +0.110       41       0.004   0.054     -0.01   0.972   1.000       +0.082     0.017
+  balanced     0.439    0.226   -0.213       30      <0.001   0.011     +0.19   0.238   1.000       -0.128     0.049

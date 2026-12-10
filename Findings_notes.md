@@ -936,7 +936,10 @@ not verified), so this does not say its published Platt numbers are off by 0.02.
 
 Against no calibration at all, P1-style Platt on the tuned boosters is +0.0010
 [-0.0093, +0.0096] in the mean (Hodges-Lehmann +0.0047, worse on 29 of 41): +0.0130
-below 200 rows and -0.0142 at 200 or more (ours: -0.0252 and -0.0191). On the
+below 200 rows and -0.0142 at 200 or more (ours: -0.0252 and -0.0191). The 200+ mean
+is carried by two datasets (hill-valley with and without noise, about -0.12 each); the
+median is +0.0009, worse on 11 of 18, and without the two the mean is -0.0010
+(ours: median -0.0027, worse on 0 of 18). On the
 twins it is +0.0123, worse on 38 of 41. Against `raw_full` the loss is +0.0070
 [-0.0022, +0.0152] (interval includes zero) on the tuned boosters (+0.0010 the map,
 +0.0060 training on 9/16 of the data instead of 12/16) and +0.0163 on the twins (+0.0123 and +0.0040). The
