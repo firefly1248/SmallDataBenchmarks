@@ -867,6 +867,148 @@ tuning on log loss needs no held-out rows, and the twin keeps its lead on ECE
 
 ResNet and MLP, block 1, 108 datasets each, are in the csv without tests.
 
+## Platt with a default ridge penalty on the probability loses 0.01 to 0.04 Brier below 200 calibration rows
+
+Platt fitted as scikit-learn's default `LogisticRegression` (L2, C=1) on the predicted
+probability, the form a public protocol uses (P1: Manokhin and Grønhaug, arXiv
+2601.19944; its code at github.com/valeman/classifier_calibration), is worse than our
+Platt by 0.0235 Brier on boosters tuned on PR AUC and by 0.0122 on their log-loss twins.
+Below 200 calibration rows it needs both the penalty and the probability scale, and the
+loss sits almost entirely there; at 200 or more it is small and comes from the probability
+input, not the penalty. Boosters at default hyperparameters gain from Platt like the tuned
+ones, except CatBoost.
+
+The default-arm study (`calibration_default_arm_plan.md`,
+`scripts/calibration_default_arm.py`,
+`results/calibration_default_arm.{csv,txt}`, `results/calibration_p1_platt.csv`; gates and
+deviations in `calibration_default_arm_findings.md`) reuses
+the B8 splits and its 41 binary datasets with c_min of at least 50 (c_min: the smallest
+calibration set over the outer folds; median 187 rows). Terms are those of the previous
+section: our Platt is a logistic fit on the logit of the score with smoothed targets and
+no penalty, tuned boosters are CatBoost, XGBoost and LightGBM tuned on PR AUC, twins the
+same tuned on log loss, `raw_A` the model trained on 9/16 of a dataset, `raw_full` the one
+trained on 12/16. Brier is summed over both classes, twice the usual binary scale.
+Differences are first minus second, negative is better; Holm over 8 unless stated; "level"
+means the whole 95 % interval inside ±0.002. "Default" is library defaults of the pinned
+versions without class weights: CatBoost bare (1000 iterations, automatic learning rate,
+uniform start, not the repo builder's prior start), KNN with k = 5, Gaussian naive Bayes;
+seven models: CatBoost, XGBoost, LightGBM, HistGradientBoosting, Random Forest, KNN and
+naive Bayes. It was specified after the P1-style Platt had been seen on CatBoost and its
+twin (+0.0024 and +0.0130 against `raw_A`) and is not pre-registered; the spec hash is
+pinned for the default-model runs only, and the P1-style fits are a recomputation on
+stored scores. Figures by calibration-set size, counts and shares that the report does not
+print are recomputed from the two csv files.
+
+**Where P1's Platt differs.** Four fits on the stored B8 scores, tuned boosters and twins
+(mean over three models each):
+
+| contrast, in this order | tuned | twins |
+|---|---|---|
+| unpenalised logit fit minus our Platt (smoothing, slope bound, solver) | +0.0004, level | +0.0006, level |
+| probability instead of logit as input, no penalty | +0.0029 | +0.0025 |
+| C=1 penalty on the probability fit | +0.0203 | +0.0091 |
+| P1-style minus ours (the three summed) | +0.0235 [+0.0150, +0.0334] | +0.0122 [+0.0089, +0.0157] |
+
+Holm p of the last row is 3e-10 and 1e-9; it is worse than ours on 40 of 41 datasets
+(tuned) and 39 (twins). The means are skewed: tuned Hodges-Lehmann +0.0165, median
++0.0137; the penalty row has median +0.0069 and the penalised fit is ahead on 11 of 41;
+five datasets carry 47 % of the total, and without them it is +0.0142.
+
+The split depends on the order, because the loss is an interaction. Side check on the
+same scores (`scripts/calibration_logit_c1_check.py`, `results/calibration_logit_c1_check.txt`,
+not part of the report): on the logit the penalty costs +0.0025 (tuned), on the
+probability without penalty +0.0029, and together +0.0232 against the unpenalised logit
+fit. Median fitted slope on the probability is 9.4 unpenalised and 3.7 under C=1 (below
+200 rows 10.0 and 2.6, at 200 or more 8.1 and 5.8); on the logit 1.2 and 1.0. The penalty
+bites where a calibrating slope on a probability input is large, which is consistent with
+the loss.
+
+It is a small-calibration-set effect, seen between datasets; no size sweep was run for
+this fit. Below 200 calibration rows (23 datasets) the total is +0.0382 (tuned) and
++0.0189 (twins), the penalty row +0.0352 (tuned); at 200 or more (18) the total is +0.0048
+and +0.0037, still worse than ours on 18 of 18 (tuned) and 17 of 18 (twins), with the
+penalty row +0.0012 (tuned). For the three default boosters it is +0.0098 pooled
+(Wilcoxon p 2e-9): +0.0143 below 200 rows and +0.0041 at 200 or more, where the penalty
+row is +0.0001. On the other default models the same contrast is +0.0117 (naive Bayes),
++0.0090 (HistGradientBoosting), +0.0055 (Random Forest) and -0.0120 (KNN), so it holds on
+all but KNN. P1's calibration sets are larger (the spec gives a median of about 1,600,
+not verified), so this does not say its published Platt numbers are off by 0.02.
+
+Against no calibration at all, P1-style Platt on the tuned boosters is +0.0010
+[-0.0093, +0.0096] in the mean (Hodges-Lehmann +0.0047, worse on 29 of 41): +0.0130
+below 200 rows and -0.0142 at 200 or more (ours: -0.0252 and -0.0191). On the
+twins it is +0.0123, worse on 38 of 41. Against `raw_full` the loss is +0.0070
+[-0.0022, +0.0152] (interval includes zero) on the tuned boosters (+0.0010 the map,
++0.0060 training on 9/16 of the data instead of 12/16) and +0.0163 on the twins (+0.0123 and +0.0040). The
+unpenalised fit is ill-posed where the calibration scores separate the classes: 318 of
+3936 fits (tuned; 330 for twins), all in 8 datasets; on the other 33 datasets the penalty
+row is +0.0210.
+
+**Default boosters** (binary, calibrator minus `raw_A`):
+
+| model | isotonic | Venn-ABERS | Platt | beta |
+|---|---|---|---|---|
+| CatBoost default | +0.0045 (Holm p 9e-5) | +0.0038 (1e-3) | -0.0018 (0.067) | -0.0016 (0.069) |
+| XGBoost and LightGBM default | -0.0125 | -0.0142 | -0.0192 | -0.0186 |
+
+For XGBoost and LightGBM pooled, all four have Holm p below 0.002; Platt alone is -0.0242
+for XGBoost and -0.0142 for LightGBM. That meets the spec's tuned-like rule (Platt
+helps); on all 52 binary datasets Platt and beta still hold (Holm p 2e-4) and isotonic
+and Venn-ABERS do not (0.41 and 0.21). Tuned LightGBM carries balanced class weights and
+the default does not, so its comparison with the tuned model mixes tuning with class weights. CatBoost at
+defaults fails both rules (tuned-like: Platt helps; twin-like: Platt level, isotonic and
+Venn-ABERS worse), the twin rule only by its margin: isotonic and Venn-ABERS hurt as they
+do the twins, and Platt (-0.0018 [-0.0034, -0.0004], raw p 0.034) is not inside ±0.002.
+Its Platt change differs by 0.0021 from the twin's (+0.0003) and by 0.0226 from the tuned
+CatBoost's. Its raw ECE is 0.038, against 0.064 tuned, 0.030 for the twin, and 0.066 and
+0.080 for default LightGBM and XGBoost. The rows held out cost default boosters +0.0056
+[+0.0036, +0.0082] (binary) and +0.0119 [+0.0091, +0.0149] (48 multiclass datasets),
+`raw_A` minus `raw_full`; for the tuned boosters the cost is +0.0060 and +0.0086, for the
+twins +0.0040 and +0.0074.
+
+**Naive Bayes and KNN.** Venn-ABERS minus beta on log loss with a floor of 1e-3 (Holm
+over 2): -0.0145 [-0.0205, -0.0094] for the two together (p 7e-8), KNN -0.0203 (Venn-ABERS
+ahead on 39 of 41), naive Bayes -0.0088 (25 of 41, raw p 0.021; on Brier raw p 0.31). On
+the three default boosters beta leads by +0.0088 (Venn-ABERS ahead on 0 of 41), and the
+difference is -0.0234 (Holm p 2e-12). Pooled over all seven default models the two are
+not separable: +0.0004 [-0.0019, +0.0028], Venn-ABERS ahead on 19 of 41, p 0.69 (on
+Brier -0.0004, level). Which calibrator leads therefore depends on the model mix. Raw
+miscalibration does not separate the groups: naive Bayes has the highest raw ECE (0.197)
+and the smaller lead, KNN's (0.061) is below default XGBoost's (0.080) and its lead is
+the larger. Both give coarse or saturated scores; whether that drives the lead was not
+tested.
+
+**The log-loss floor.** Isotonic minus `raw_A` in log loss on the tuned boosters is
+-0.0071 at a floor of 1e-3 (a tie: 22 of 41 better, raw p 0.57, `results/calibration_strict_split.txt`),
++0.0628 at 1e-6 and +0.2068 at 1e-12, where the repo's isotonic stops clipping. An
+isotonic map without clipping, as in P1, reaches +0.2946 at the float64 eps (sklearn's
+clip; P1's float32 models clip at 1.2e-7, so its own log loss is smaller), and its sign
+differs from the 1e-3 value on 17 of 41 datasets; for the twins the values are +0.0401
+and +0.3312, with the sign the same on 40 of 41. By size (unclipped map): below 200 rows
+the mean is +0.0216 at 1e-3 and +0.5127 at eps, positive at both; at 200 or more -0.0437
+and +0.0160. The sign differs on 5 of 23 datasets below 200 rows and on 12 of 18 at 200
+or more. Brier does not depend on the floor.
+
+**Predictions in the spec**, written before the run and after the CatBoost look above:
+P1-style minus ours positive, held (with the stored Platt values it was already +0.027 and
++0.013 for CatBoost and its twin); the input scale the largest of the three steps, not
+held (the penalty is larger in both groups in this order; in the reverse order the input
+step is); default CatBoost twin-like,
+not held (Platt not level); default XGBoost and LightGBM tuned-like, held; Venn-ABERS
+ahead of beta on naive Bayes and KNN and the difference to the boosters negative, held;
+the sign of isotonic minus `raw_A` for the tuned boosters changing between the 1e-3 and
+eps floors on the datasets under 200 calibration rows, not held as written (the mean there is
+positive at both floors; the sign changes mostly on the larger datasets, 12 of 18
+against 5 of 23, and B8 already had -0.0071 at 1e-3 and +0.0628 at 1e-6).
+
+Limits: tests are binary only; 41 datasets and one split family; seven default models,
+and no attempt to reproduce P1's datasets or its 21 models; calibration sets of median
+187 rows against P1's larger ones; KNN and naive Bayes run behind the repo's scaler
+whereas P1 feeds raw features; P1 trains its calibrated arms on
+64 % of the data with a baseline on 80 %, against 9/16 and 12/16 here; P1's own
+relative-change statistic is computed per cell in the report and not checked against its
+paper. The stored-score reproduction gates (bit-exact against B8) and the audit passed.
+
 ## Ensembles over the stored predictions never help
 
 Every model stores per-fold probability matrices, so combining them costs arithmetic
