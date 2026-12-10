@@ -1,0 +1,181 @@
+# Roadmap numbers
+
+Numbers for the small-data roadmap article, from the spec of 2026-12-09 (revision 2). Part A is extracted from finished results, Part B recomputes a metric from stored predictions (no new fits), Part C is new compute. Every table names its population. "not in the saved results" marks what could not be found; nothing was recomputed to fill a gap.
+Sources of the numbers: `results/roadmap_a1.txt`, `results/roadmap_a4.txt`, `results/roadmap_a5.txt` (A1, A4, A5, from `scripts/roadmap_numbers.py`), `results/metric_sensitivity*.{txt,csv}` (B), `results/feature_selection_arms*.{csv,txt}` (C, from `scripts/feature_selection_arms.py`).
+
+## A1. What "small" means here
+
+| population | datasets | n_rows min / median / max | n_features | n_classes | minority share |
+|---|---|---|---|---|---|
+| 1. as given (`results/datasets.csv`) | 146 | 50 / 1518 / 10000 | 2 / 14 / 10000 | 2 / 3 / 100 | 0.0011 / 0.109 / 0.5 |
+| 2. UCI++ duplicates dropped (`config.DUPLICATE_DATASETS`, 15) | 131 | 50 / 1212 / 10000 | 2 / 14 / 10000 | 2 / 3 / 100 | 0.0011 / 0.139 / 0.5 |
+| 3. figure population (complete cases of `scores(automl=True)`) | 108 | 50 / 1027.5 / 10000 | 2 / 13 / 310 | 2 / 3 / 10 | 0.0025 / 0.188 / 0.5 |
+
+- Trivial filter (min over the roster of mean PR AUC below 0.99) drops 3 of the 131: banknote-authentication, twonorm, wine. That leaves 128 published; the script names 128 as the number that replaces 146 in the text, 131 and 108 are the other counts the README uses.
+- `n_rows` is capped at 10 000. `n_rows_original` differs from it on 18 of the 146; the largest original is 245 057. On the 108 the original rows run 50 / 1027.5 / 245 057.
+- Source: `results/roadmap_a1.txt`.
+
+## A2. Feature selection: what is already measured
+
+Source: `demo-notebooks/notebooks/feature_selection/` (standalone_tests_feature_selection, selector_characterization, catboost_select_features). No new runs.
+
+| asked | answer | where |
+|---|---|---|
+| nature of the data | synthetic generators: three small simulations (city and price, hour x distance, a linear suppressor), a pool of 196 columns (14 useful: 10 additive and 4 acting only with a partner; 182 noise), and in 8c two public tables (Default of Credit Card Clients, Diabetes 130-US) with an injected noise block or a synthetic outcome. The notebook calls Part 2 "an existence proof" that "says nothing about how often this happens in real data" | standalone notebook intro, Part 2; selector_characterization 8c |
+| methods | the Part 3 table has 12 scores (MI, F test, IV, mRMR F, mRMR RF, RF impurity, RF permutation, CB PVC, CB SHAP, CB LFC, CB permutation, drop-column); Parts 4 to 7 add feature_engine selectors, MultiSURF, CatBoost elimination, LightGBM as selector, PLS, BorutaShap, pair scans and cutoffs with a stated error; selector_characterization compares 8 rules that return a set (9 with copies) and 3 rankings. There is no single table of eleven | notebook headings, Part 3 table, selector_characterization "The selectors" |
+| seeds | Part 2: seeds 42, 7 and 1, and mutual information over 20 other seeds; Part 3: five seeds; 4a: six seeds; 6 and 7: 3 seeds with 5 shuffles each; selector_characterization: 3 seeds per cell (7100 to 7102) in a 2^4 design | notebook summaries |
+| draft claims covered | "univariate tests drop features the model needs": shown on synthetic data only; "I ran eleven selection methods": wrong count, see the row above | same |
+| "a selection step that sits inside the cross-validation rather than before it" | not measured: each run uses one stratified 70/30 split per seed with a fresh draw, no comparison of selection inside a fold loop against selection before it. Part C closes it | notebooks; Part C below |
+
+## A3. Search width and sampler
+
+Search width (`results/search_flatness.txt`, plan `search_flatness_plan.md`): LightGBM, 60 random candidates per dataset and two candidate seeds, 105 datasets (103 for early stopping, 25 large for halving). Differences are the arm minus the 60-candidate full search pick, mean PR AUC over datasets, 97.5 % interval, delta 0.0025.
+
+| claim | hypothesis | n | mean difference [interval] | label as recorded |
+|---|---|---|---|---|
+| C1a, many configurations score alike (article: 39 of 60) | H1: mean of the near-best set minus the argmax | 105 | -0.0065 [-0.0088, -0.0045] | refuted; premise fails (median share 13.5 of 60 [10.8, 17.9], article 39) |
+| C1b, search need not be exhaustive | H2: 20 candidates minus 60 | 105 | -0.0047 [-0.0073, -0.0024] | inconclusive |
+| C2, halving keeps quality (large stratum) | H3: halving pick minus full search pick | 25 | -0.0020 [-0.0063, +0.0000] | inconclusive; median 0.0000; cost ratio median 0.42 (article 0.60) |
+| C3, early stopping sets the number of trees | H4: early-stopping pick minus full search pick | 103 | -0.0061 [-0.0101, -0.0028] | inconclusive (the t-interval disagrees with the bootstrap) |
+
+Trimming the search is not supported by these results: H1 (any near-best configuration is as good as the best) is refuted and H2 to H4 are inconclusive.
+
+ConfOpt against TPE (published form, `README.md` Observations, `Findings_notes.md`): LightGBM, five sampler seeds, 131 datasets, +0.0016 PR AUC [+0.0006, +0.0027] averaged over seeds (p 0.04; p 0.009 on the three seeds added after a two-seed look found no difference; positive in 24 of 25 seed pairings). The median gap is 0.0000 and without the five largest gains and losses the mean is +0.0009. ECE rises from 0.068 to 0.077 on 108 calibration datasets (p 3e-8 over datasets, 0.03 over seeds). The search takes about twice as long in total and four times as long on a median dataset.
+
+## A4. Calibration of the top tier against CatBoost
+
+Source: `results/calibration_metrics.csv`, rows `variant == "raw"`, 108 datasets for every model. Brier is as stored in that file; ECE is top-label (`ece`, not classwise). Difference is model minus baseline, negative means the model is better.
+
+| model | Brier | ECE |
+|---|---|---|
+| TabFM (zero-shot) | 0.1881 | 0.0367 |
+| TabPFN-3 (GridSearch) | 0.2127 | 0.0443 |
+| TabPFN-3.5 (GridSearch) | 0.2103 | 0.0429 |
+| TabPFN-3.5-fast (GridSearch) | 0.2129 | 0.0427 |
+| TabICL (GridSearch) | 0.1905 | 0.0405 |
+| CatBoost (Optuna), tuned on PR AUC | 0.2394 | 0.0685 |
+| CatBoost log loss (Optuna) | 0.2172 | 0.0378 |
+
+Paired Wilcoxon over the 108 datasets, family of five comparisons per baseline, Holm.
+
+| model vs | Brier diff, ahead / behind, Holm p (CatBoost PR AUC) | ECE diff (CatBoost PR AUC) | Brier diff, Holm p (CatBoost log loss) | ECE diff (CatBoost log loss) |
+|---|---|---|---|---|
+| TabFM | -0.0513, 104 / 4, 1.6e-17 | -0.0318 | -0.0291, 1.9e-13 | -0.0011, not distinguishable from estimator noise |
+| TabPFN-3 | -0.0266, 83 / 25, 3.2e-05 | -0.0242 | -0.0044, 0.19 | +0.0065 |
+| TabPFN-3.5 | -0.0290, 85 / 23, 3.2e-05 | -0.0256 | -0.0069, 0.127 | +0.0051 |
+| TabPFN-3.5-fast | -0.0264, 82 / 26, 5.4e-05 | -0.0258 | -0.0043, 0.19 | +0.0049, distinguishable from noise |
+| TabICL | -0.0489, 101 / 7, 9.2e-17 | -0.0280 | -0.0267, 1.8e-09 | +0.0027, distinguishable from noise |
+
+- Noise floor (`results/calibration_noise_floor.csv`): top-label ECE of CatBoost raw scores on 20 binary datasets x 200 draws, estimator minus truth mean +0.0110, sd 0.0164; 2 x the estimator SE of a mean difference is 0.0019. The floor covers 20 binary datasets and CatBoost only, the comparison 108 datasets of all class counts, and assumes independent errors.
+- Against PR AUC tuned CatBoost every top-tier model is ahead on Brier (Holm at most 5.4e-5). Against log-loss tuned CatBoost only TabFM and TabICL are ahead on Brier; the three TabPFN variants are not separable, and no top-tier ECE is lower than 0.0378 by more than 0.0011.
+- Source: `results/roadmap_a4.txt`.
+
+## A5. Robustness of the ranking to the split seed
+
+Source: `results/split_seeds.csv`, 3 seeds, 7 models (catboost, hgb, lgbm, tabfm, tabicl, tabpfn3, tabpfn35), 30 datasets scored by every model under every seed.
+
+| comparison | models in another position | max shift | Spearman |
+|---|---|---|---|
+| seed 0 vs 1 | 2 of 7 | 1 | 0.964 |
+| seed 0 vs 2 | 2 of 7 | 1 | 0.964 |
+| seed 1 vs 2 | 0 of 7 | 0 | 1.000 |
+
+First place by seed: tabfm, tabpfn35, tabpfn35. Confirms the owner's figures (permutation of 2 of 7, max shift 1, Spearman 0.964, first place alternates between TabFM and TabPFN-3.5). Source: `results/roadmap_a5.txt`.
+
+## B. Sensitivity of the decision to the metric
+
+Rule and thresholds fixed before the first ROC AUC computation: `results/metric_sensitivity_rule.txt`, sha256 bd37c22bc9fee1fcb4b287d0134a4e1fac2cd7e3d7fb02c262a4cf00d0aa2ec6. No new fits; per-fold scores from stored predictions, mean of four folds.
+
+Population: 21 models (17 of MODEL_LABELS plus 4 AutoML at 300 s), 108 datasets with all 21 models, from the 128 published. 20 datasets leave because a model has no predictions for them (25 missing pairs: TabFM 20, TabICL 4, LightAutoML 1; the four TabICL datasets and the LightAutoML one are also missing for TabFM); the verdict applies to these 108.
+
+| asked | PR AUC | ROC AUC |
+|---|---|---|
+| first place | TabFM | TabFM |
+| top three | TabFM, TabPFN-3.5, TabICL | TabFM, TabPFN-3.5, TabPFN-3.5-fast |
+| significant pairs of 210 (Holm 0.05) | 150 | 152 |
+| AutoML positions (AutoGluon / MLJAR / FLAML / LightAutoML) | 6 / 9 / 15 / 7 | 6 / 9 / 14 / 7 |
+| foundation models significantly better than an AutoML framework | 20 of 20 pairs | 20 of 20 pairs |
+| average rank, position 3 vs 4 | TabICL 5.02, TabPFN-3.5-fast 5.20 | TabPFN-3.5-fast 4.88, TabICL 4.95 |
+
+- Pairs whose significance differs between the metrics: 10 of 210; pairs whose sign flips between significant verdicts: 0.
+- Description only: 8 of 21 models in another position, max shift 3, Spearman 0.990. The A5 zero point (2 of 7, shift 1, 0.964) is on another roster, so the two are not directly comparable.
+- Result by the pre-registered rule: the decision changes. The only trigger is item 2, the top three: TabICL and TabPFN-3.5-fast swap the third place. The test cannot separate them (Holm 1 under both metrics; mean score differences -0.0004 and -0.0003), first place is the same and no pair flips sign. The first-place pair TabFM vs TabPFN-3.5 is also not separable (Holm 1 and 0.934).
+- Checks: PR AUC recomputed from stored predictions matches the stored scores within 1e-9 and the published aggregate within 1e-6 on 2663 of 2663 pairs with predictions (of 2688 in the population), 0 quarantined. 11 PR AUC pairs lie within 0.01 of the class-prevalence floor; 64 ROC AUC pairs have a mean below 0.52 (planning-relax, meta-data, wholesale-region and the autoUniv tables); both are listed in the summary.
+- Source: `results/metric_sensitivity_summary.txt`, `results/metric_sensitivity.csv`.
+
+## C. Feature selection on real data
+
+Population: 128 datasets (131 minus 3 trivial), 4 outer folds, 512 units, 0 failed. Final model: the tuned CatBoost of `results/best_params.csv` with the parameters of the same outer fold, identical in all arms. Arm `none` reproduces the stored CatBoost scores (0 datasets differ by more than 1e-9). Weighted PR AUC.
+
+Arms: `none` all features; `filter` top-k by mutual information with the target; `model` features whose CatBoost importance is at least q times the mean (sees the other features). k and q are chosen in the inner loop, with "keep every feature" first in both grids so a tie keeps everything. Rankings are fitted on the outer-train rows only. The stored parameters were tuned on all features and fixed for every arm, which favours `none`: a null or negative result for selection is conservative, a positive one is stronger.
+
+Mean PR AUC over 128 datasets: none 0.8304, filter 0.8309, model 0.8306.
+
+| contrast (a minus b), n = 128 | median [bootstrap interval] | mean | equal / ahead / behind | Wilcoxon raw p | Holm over the three |
+|---|---|---|---|---|---|
+| filter - none | +0.0000 [+0.0000, +0.0000] | +0.0005 | 96 / 21 / 11 | 0.121 | 0.362 |
+| model - none | +0.0000 [+0.0000, +0.0000] | +0.0002 | 85 / 23 / 20 | 0.196 | 0.393 |
+| model - filter | +0.0000 [+0.0000, +0.0000] | -0.0003 | 76 / 22 / 30 | 0.877 | 0.877 |
+
+The arm kept every feature (so it equals `none`) in 460 of 512 outer folds for `filter` and 440 for `model`. Mean share of features kept: filter 0.95, model 0.92.
+
+Selection before the split (rankings on all rows of the dataset, test rows included, the k or q the proper arm chose), whole population of 128, not a subset:
+
+| contrast | median | mean | equal / ahead / behind | raw p | Holm over the three leaky contrasts |
+|---|---|---|---|---|---|
+| filter_leaky - none | +0.0000 | +0.0005 | 96 / 16 / 16 | 0.443 | 0.443 |
+| model_leaky - none | +0.0000 | +0.0018 | 81 / 29 / 18 | 0.0039 | 0.0116 |
+| model_leaky - filter_leaky | not in the saved summary | | | 0.0117 | 0.0234 |
+| filter_leaky - filter (leak alone) | +0.0000 | +0.0001 | 106 / 11 / 11 | 0.808 | outside the Holm family |
+| model_leaky - model (leak alone) | +0.0000 | +0.0016 | 86 / 32 / 10 | 0.0003 | outside the Holm family |
+
+Mean PR AUC with selection before the split: filter 0.8309, model 0.8322. The number for the article's phrase: ranking on all rows lifts the model-based arm by +0.0016 over the same arm inside the fold, where selection inside the fold gains +0.0002 over no selection.
+
+Source: `results/feature_selection_arms_summary.txt`, per-dataset and per-fold scores in `results/feature_selection_arms.csv`.
+
+## Part 0. Draft against repository
+
+Draft: ~/.sdb-runs/roadmap_article_draft.md (line numbers refer to it). Verdicts: ok / wrong / mixed / no source. Paths relative to SmallDataBenchmarks unless stated.
+
+| claim | line | repository | path | verdict |
+|---|---|---|---|---|
+| 146 datasets, nested CV 4x4, weighted PR AUC | 1, 19, 45, 75 | 146 as given; 131 after the 15 UCI++ duplicates; 128 after trivial; 108 in the figures | results/datasets.csv, results/roadmap_a1.txt | mixed: 146 is the as-given count, the published tables use 131 (or 108) |
+| Friedman then Wilcoxon + Holm, one dataset per observation | 19 | benchmark/stats.py | benchmark/stats.py | ok |
+| TabNet and ResNet "at the bottom of the table" | 27 | TabNet last (0.7507); ResNet 0.8234 is above SGD, LogReg, MLP and about equal to SVC (0.8248) | Findings_notes.md cost table (~1583) | wrong for ResNet, ok for TabNet |
+| TabNet 0.5946 to 0.7507 after two bug fixes | 27 | 0.5946 is after the first fix (split), 0.7507 after the second (zero gradient steps); pre-fix mean is a mean over survivors | Findings_notes.md 45-65 | mixed: 0.5946 is not the starting point |
+| Top tier TabFM 0.8653, 3.5 0.8627, 3.5-fast 0.8608, 3 0.8591, TabICL 0.8574 "each over its own coverage" | 29, 49 | numbers reproduce from the checkpoints, but over different populations (below) | results/ckpt/*.joblib, FoundationModels_notes.md TL;DR | mixed |
+| TabPFN-3 0.8591 vs README 0.8571 | 29, 49, alt text | 0.8591 is the mean over all 146 entries (15 duplicates included); 0.8571 over the 131 without duplicates. README, Findings (0.8570 rounded in the cost table) and the FM notes TL;DR (0.8591, never updated when the others moved to 131) disagree | results/ckpt/tabpfn3.joblib | wrong base: 0.8571 is the like-for-like number |
+| TabFM 0.8653 and TabICL 0.8574 | 29 | include the 15 duplicates: TabFM 0.8634 on its 111 non-duplicate datasets, TabICL 0.8551 on 127; TabPFN-3.5 and 3.5-fast are 131 without duplicates | results/ckpt/tabfm.joblib, tabicl.joblib | mixed populations; the 0.0079 spread mixes them |
+| Spread of the five is 0.0079 | 31 | 0.8653 - 0.8574; on duplicate-free coverage 0.8634 - 0.8551 = 0.0083 | as above | arithmetic ok, populations mixed |
+| CatBoost 0.8116, mean rank 3.98 vs 1.94, rank one on 10 vs 56 | 29, 49 | from the earlier 105-dataset table over five models including the removed TabPFN 2.6; TabFM is 0.8386 on that subset, not 0.8653; CatBoost is 0.8342 over its 131 | FoundationModels_notes.md 40-60 | wrong comparison: 0.8116 sits next to numbers from other populations |
+| Cost range 4.3 to 34.7 hours "for the same benchmark" | 31 | TabFM 4.3 h on MPS over 126 datasets, TabICL 34.7 h on CPU over 142; README calls the times not comparable | README.md 82, Findings_notes.md 1583 | wrong as stated |
+| "The model choice inside the top tier is a cost decision, not an accuracy one" | 31 | TabFM vs TabPFN-3 separates (p = 0.009, 74 of 108); 3.5 vs 3 separates (p = 0.01, 72 of 108) | README.md, FoundationModels_notes.md 250-256 | contradicted |
+| Licences (TabPFN weights non-commercial, TabICL BSD-3) | 37 | README note on weights; not re-checked against upstream licence texts here | README.md | not checked |
+| Per-row scoring 1.8 s TabICL, 2.0 s 3.5-fast, 0.2 ms CatBoost; worst 78 s (3.5), 66 s (TabFM); 15 datasets | 39 | table matches; the 66 s is TabFM on MPS | FoundationModels_notes.md 137-152 | ok |
+| "Half to four fifths" of a test fold per single row | 39 | stated in the notes | FoundationModels_notes.md 154 | ok |
+| TabFM median 27 s from 4 fits vs TabICL 148; 2.7x per fit; CPU 8-55x slower | 43 | matches | FoundationModels_notes.md 126-128, 163 | ok |
+| "Every TabPFN version scored all 146 datasets it was given" | 45 | 131 of 131 | README.md 142 | wrong denominator |
+| TabFM dropped 20, TabICL 4 | 45 | matches (126 and 142 of 146) | README.md 142 | ok |
+| Image 2 values (9.2 s TabFM on a GPU, 2.0 to 4.3 s TabPFN, CatBoost 0.8116 Apache-2.0, TabNet 0.7507) | 49 | 9.2 s is MPS; CatBoost 0.8116 is the wrong base (above) | FoundationModels_notes.md | mixed |
+| Seasonal baseline: 192 bursts, 48 channels, electricity series | 55 | not in this repository (demo-notebooks tensor_* notebooks) | ~/Projects/demo-notebooks/notebooks/imputation | outside this repo, not checked |
+| "I ran eleven selection methods" | 63 | the standalone_tests notebook has 20+ methods in Part 3 and more in Parts 4-7 (MI, F test, IV, mRMR variants, RF/CatBoost importances, drop-column, feature_engine selectors, PIMP, knockoffs, CPSS, ShapRFECV, BorutaShap, PLS, EBM, MultiSURF, ...) | demo-notebooks/notebooks/feature_selection/standalone_tests_feature_selection.ipynb | wrong count; no single "eleven" |
+| Univariate tests drop features the model needs | 63 | shown on synthetic generators only; the notebook calls Part 2 an existence proof and says it "says nothing about how often this happens in real data" | same notebook, intro | measured on synthetic data only |
+| "A selection step that sits inside the cross-validation rather than before it" | 65 | not measured in these notebooks (selection runs on a 70/30 split with a fresh draw, not inside a CV loop vs before it); Part C closes it | notebooks above, results/feature_selection_arms.csv | not measured before Part C |
+| TabNet no score on 26 of 146, FT-Transformer on 79 | 73 | matches | Findings_notes.md 26-27, FT_transformer_notes.md 22 | ok |
+| PR AUC floor runs from 0.01 to 0.95 over 146 datasets | 75 | matches | Findings_notes.md 78 | ok |
+| TabNet trained on zero gradient steps on 82 datasets | 75 | matches (82 of 146) | Findings_notes.md 50-52 | ok |
+| "The AutoML numbers ... were scored with ROC AUC. Rescored with PR AUC on the same runs ..." | 77 | the published AutoGluon and MLJAR numbers were upstream 2020-21 ROC AUC results carried over, never run in this fork; the PR AUC numbers come from a re-run. On the re-run's stored predictions the metric swap moves no AutoML position (Part B: 6/9/15/7 under PR AUC, 6/9/14/7 under ROC AUC) | Findings_notes.md 144-175, results/metric_sensitivity_summary.txt | wrong: not "the same runs", and the metric alone does not reorder them |
+| Every foundation model separates from all four frameworks; AutoGluon above classical models | 77 | 20 of 20 foundation-vs-AutoML pairs separate; AutoGluon over CatBoost +0.0126, p 0.002 | FoundationModels_notes.md 214-230 | ok |
+| 98.08 percent accuracy, Borderline-SMOTE (collection paper) | 79 | external, not in the repository | n/a | no source here |
+| 1,506 blends, none beats the best single model | 85 | 1506 blends of five foundation models and four boosters on 111 datasets; best Holm-adjusted p is 1 | README.md 131, Findings_notes.md 875-890 | ok; the 111 datasets and the model set are not in the draft |
+| Not re-tested: SMOTE | 83 | not in the repository | n/a | consistent with the rule |
+
+## What went wrong and what stayed undone
+
+- Part C first start failed 5 s after launch (2026-12-09 22:59), was restarted and then stopped by hand at 23:00 for a code review. The review fixes were applied, Part B rerun, and Part C relaunched at 23:14:13. Every stored unit file is from the relaunch (the oldest is 23:18:02); the run ended 2026-12-10 22:21:47, 23 h 7 min after the relaunch, 512 of 512 units and 0 failed.
+- The power guard froze Part C for 49 min on 2026-12-10 (battery below 30 %, 10:44:56 to 11:34:15). Two calibration runs (E4, E5) shared the machine for part of the run. The seconds in `results/feature_selection_arms.csv` are therefore not clean timings. Slowest units: multiple-features folds 7.7 to 14.2 h, plant-species-leaves-shape folds 15.0 to 23.1 h.
+- Part B covers 108 of the 128 published datasets: 20 have no predictions from at least one of the 21 models. Its verdict "the decision changes" rests on a swap between two models the test cannot separate (third and fourth place); read it with that.
+- Part C used the whole population for the selection-before-split line, not half. The stored hyperparameters were tuned on all features, which favours the arm without selection; the null result is conservative, not neutral.
+- A2 and A3 were extractions only, as specified; A2 has no measurement on real data of selection inside against before the cross-validation, which Part C supplies.
+- Part 0 is a manual reconciliation of the draft with the repository. Not checked: licence texts against upstream, the 98.08 percent SMOTE figure (external), the electricity and burst numbers (demo-notebooks tensor notebooks, outside this repository). The divergences found are listed, none fixed, as specified: the README (0.8571) and the FM notes TL;DR (0.8591) disagree on TabPFN-3.
+- `article.md` and everything outside `results/`, `roadmap_numbers.md` and the Part C files is unchanged.

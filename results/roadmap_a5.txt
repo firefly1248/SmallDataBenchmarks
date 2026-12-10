@@ -1,0 +1,9 @@
+split_seeds.csv: 3 seeds, 7 models, 30 datasets, models ['catboost', 'hgb', 'lgbm', 'tabfm', 'tabicl', 'tabpfn3', 'tabpfn35']
+datasets scored by every model under every seed: 30
+  seed 0: tabfm 2.58 > tabpfn35 2.95 > tabicl 3.12 > tabpfn3 3.48 > catboost 4.93 > lgbm 5.13 > hgb 5.80
+  seed 1: tabpfn35 2.45 > tabfm 2.68 > tabicl 3.18 > tabpfn3 3.42 > catboost 5.10 > lgbm 5.50 > hgb 5.67
+  seed 2: tabpfn35 2.42 > tabfm 2.78 > tabicl 3.02 > tabpfn3 3.55 > catboost 4.77 > lgbm 5.17 > hgb 6.30
+  seeds 0 vs 1: models in another position 2 of 7, max shift 1, Spearman 0.964
+  seeds 0 vs 2: models in another position 2 of 7, max shift 1, Spearman 0.964
+  seeds 1 vs 2: models in another position 0 of 7, max shift 0, Spearman 1.000
+  first place by seed: 0 tabfm, 1 tabpfn35, 2 tabpfn35

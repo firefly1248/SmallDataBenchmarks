@@ -1,0 +1,178 @@
+rule results/metric_sensitivity_rule.txt sha256 bd37c22bc9fee1fcb4b287d0134a4e1fac2cd7e3d7fb02c262a4cf00d0aa2ec6
+published population (duplicates and trivial dropped): 128 datasets; all in datasets.csv: True
+roster, datasets with predictions per model:
+  SVC (GridSearch)                 146 of 146 entries, 128 in the population
+  Logistic Regression (GridSearch) 146 of 146 entries, 128 in the population
+  Random Forest (Optuna)           146 of 146 entries, 128 in the population
+  XGBoost (Optuna)                 146 of 146 entries, 128 in the population
+  SGD (Optuna)                     146 of 146 entries, 128 in the population
+  CatBoost (Optuna)                131 of 131 entries, 128 in the population
+  LightGBM (Optuna)                146 of 146 entries, 128 in the population
+  LightGBM Linear (Optuna)         146 of 146 entries, 128 in the population
+  HistGradientBoosting (Optuna)    146 of 146 entries, 128 in the population
+  ResNet (Optuna)                  146 of 146 entries, 128 in the population
+  MLP (Optuna)                     131 of 131 entries, 128 in the population
+  TabNet (Optuna)                  146 of 146 entries, 128 in the population
+  TabPFN-3 (GridSearch)            146 of 146 entries, 128 in the population
+  TabPFN-3.5 (GridSearch)          131 of 131 entries, 128 in the population
+  TabPFN-3.5-fast (GridSearch)     131 of 131 entries, 128 in the population
+  TabICL (GridSearch)              142 of 146 entries, 128 in the population
+  TabFM (zero-shot)                126 of 146 entries, 128 in the population
+  AutoGluon (sec=300)              131 of 131 entries, 128 in the population
+  MLJAR (sec=300)                  131 of 131 entries, 128 in the population
+  FLAML (sec=300)                  131 of 131 entries, 128 in the population
+  LightAutoML (sec=300)            130 of 131 entries, 128 in the population
+
+check_prevalence_baseline, roster rows only:
+lgbm             planning-relax                       0.2478    0.2857  -0.0379
+logreg           planning-relax                       0.2680    0.2857  -0.0178
+tabnet           hill-valley-without-noise            0.4897    0.5050  -0.0152
+tabnet           thoracic-surgery                     0.8376    0.8511  -0.0135
+lgbm_linear      planning-relax                       0.2741    0.2857  -0.0116
+xgboost          planning-relax                       0.2800    0.2857  -0.0058
+sgd              planning-relax                       0.2848    0.2857  -0.0009
+svc              thoracic-surgery                     0.8515    0.8511  +0.0005
+tabnet           autoUniv-au4-2500                    0.4384    0.4310  +0.0074
+mlp              autoUniv-au6-1000                    0.1507    0.1411  +0.0095
+  tabnet           3
+  lgbm             1
+  lgbm_linear      1
+  logreg           1
+  mlp              1
+  sgd              1
+  svc              1
+  xgboost          1
+
+pairs in the population: 2688; missing, the model has no predictions for the dataset: 25; with predictions 2663, of them quarantined for a mismatch 0 (0.00%)
+  missing TabICL (GridSearch) arcene
+  missing TabICL (GridSearch) madelon
+  missing TabICL (GridSearch) micro-mass-mixed-spectra
+  missing TabICL (GridSearch) multiple-features
+  missing TabFM (zero-shot) abalone-11class
+  missing TabFM (zero-shot) arcene
+  missing TabFM (zero-shot) cnae-9
+  missing TabFM (zero-shot) connectionist-vowel
+  missing TabFM (zero-shot) connectionist-vowel-reduced
+  missing TabFM (zero-shot) kr-vs-k
+  missing TabFM (zero-shot) letter
+  missing TabFM (zero-shot) localization-for-person-activity
+  missing TabFM (zero-shot) madelon
+  missing TabFM (zero-shot) meta-data
+  missing TabFM (zero-shot) micro-mass-mixed-spectra
+  missing TabFM (zero-shot) movement-libras
+  missing TabFM (zero-shot) movement-libras-10
+  missing TabFM (zero-shot) multiple-features
+  missing TabFM (zero-shot) plant-species-leaves-margin
+  missing TabFM (zero-shot) plant-species-leaves-shape
+  missing TabFM (zero-shot) tamilnadu-electricity
+  missing TabFM (zero-shot) texture
+  missing TabFM (zero-shot) turkiye-student
+  missing TabFM (zero-shot) walking-activity
+  missing LightAutoML (sec=300) cnae-9
+PR AUC pairs within 0.01 of the class-prevalence floor: 11
+  floor SVC (GridSearch) thoracic-surgery 0.8515 vs 0.8511
+  floor Logistic Regression (GridSearch) planning-relax 0.2680 vs 0.2857
+  floor XGBoost (Optuna) planning-relax 0.2800 vs 0.2857
+  floor SGD (Optuna) planning-relax 0.2848 vs 0.2857
+  floor LightGBM (Optuna) planning-relax 0.2478 vs 0.2857
+  floor LightGBM Linear (Optuna) planning-relax 0.2741 vs 0.2857
+  floor MLP (Optuna) autoUniv-au6-1000 0.1507 vs 0.1411
+  floor TabNet (Optuna) autoUniv-au4-2500 0.4384 vs 0.4310
+  floor TabNet (Optuna) hill-valley-without-noise 0.4897 vs 0.5050
+  floor TabNet (Optuna) thoracic-surgery 0.8376 vs 0.8511
+  floor FLAML (sec=300) planning-relax 0.2731 vs 0.2857
+ROC AUC pairs with a mean below 0.52: 64
+  roc below 0.52 SVC (GridSearch) autoUniv-au6-1000 0.4996
+  roc below 0.52 SVC (GridSearch) autoUniv-au6-250-drift-au6-cd1-500 0.5156
+  roc below 0.52 SVC (GridSearch) thoracic-surgery 0.5165
+  roc below 0.52 SVC (GridSearch) wholesale-region 0.5071
+  roc below 0.52 Logistic Regression (GridSearch) autoUniv-au6-1000 0.5109
+  roc below 0.52 Logistic Regression (GridSearch) autoUniv-au6-250-drift-au6-cd1-500 0.5172
+  roc below 0.52 Logistic Regression (GridSearch) planning-relax 0.3904
+  roc below 0.52 Logistic Regression (GridSearch) wholesale-region 0.5129
+  roc below 0.52 Random Forest (Optuna) planning-relax 0.4637
+  roc below 0.52 Random Forest (Optuna) wholesale-region 0.5098
+  roc below 0.52 XGBoost (Optuna) meta-data 0.5053
+  roc below 0.52 XGBoost (Optuna) planning-relax 0.3852
+  roc below 0.52 XGBoost (Optuna) wholesale-region 0.5156
+  roc below 0.52 SGD (Optuna) autoUniv-au6-1000 0.5062
+  roc below 0.52 SGD (Optuna) autoUniv-au6-250-drift-au6-cd1-500 0.5081
+  roc below 0.52 SGD (Optuna) autoUniv-au6-cd1-400 0.5114
+  roc below 0.52 SGD (Optuna) meta-data 0.4712
+  roc below 0.52 SGD (Optuna) planning-relax 0.4467
+  roc below 0.52 SGD (Optuna) wholesale-region 0.5153
+  roc below 0.52 CatBoost (Optuna) meta-data 0.4168
+  roc below 0.52 CatBoost (Optuna) planning-relax 0.4158
+  roc below 0.52 CatBoost (Optuna) wholesale-region 0.5034
+  roc below 0.52 LightGBM (Optuna) meta-data 0.4857
+  roc below 0.52 LightGBM (Optuna) planning-relax 0.3638
+  roc below 0.52 LightGBM Linear (Optuna) planning-relax 0.3690
+  roc below 0.52 LightGBM Linear (Optuna) wholesale-region 0.5024
+  roc below 0.52 HistGradientBoosting (Optuna) meta-data 0.4463
+  roc below 0.52 HistGradientBoosting (Optuna) planning-relax 0.4018
+  roc below 0.52 ResNet (Optuna) autoUniv-au6-1000 0.5009
+  roc below 0.52 ResNet (Optuna) autoUniv-au6-250-drift-au6-cd1-500 0.5055
+  roc below 0.52 ResNet (Optuna) meta-data 0.4847
+  roc below 0.52 ResNet (Optuna) planning-relax 0.4616
+  roc below 0.52 MLP (Optuna) autoUniv-au6-1000 0.4933
+  roc below 0.52 MLP (Optuna) autoUniv-au6-250-drift-au6-cd1-500 0.4912
+  roc below 0.52 MLP (Optuna) hill-valley-with-noise 0.5129
+  roc below 0.52 MLP (Optuna) meta-data 0.4805
+  roc below 0.52 TabNet (Optuna) autoUniv-au4-2500 0.5073
+  roc below 0.52 TabNet (Optuna) autoUniv-au6-1000 0.4996
+  roc below 0.52 TabNet (Optuna) autoUniv-au6-250-drift-au6-cd1-500 0.4968
+  roc below 0.52 TabNet (Optuna) autoUniv-au6-cd1-400 0.5007
+  roc below 0.52 TabNet (Optuna) eeg-eye-state 0.4913
+  roc below 0.52 TabNet (Optuna) hill-valley-with-noise 0.5055
+  roc below 0.52 TabNet (Optuna) hill-valley-without-noise 0.4824
+  roc below 0.52 TabNet (Optuna) meta-data 0.4857
+  roc below 0.52 TabNet (Optuna) thoracic-surgery 0.4685
+  roc below 0.52 TabPFN-3 (GridSearch) planning-relax 0.4406
+  roc below 0.52 TabPFN-3.5 (GridSearch) planning-relax 0.3705
+  roc below 0.52 TabPFN-3.5 (GridSearch) wholesale-region 0.5011
+  roc below 0.52 TabPFN-3.5-fast (GridSearch) planning-relax 0.3614
+  roc below 0.52 TabPFN-3.5-fast (GridSearch) wholesale-region 0.5070
+  roc below 0.52 TabICL (GridSearch) planning-relax 0.3776
+  roc below 0.52 TabICL (GridSearch) wholesale-region 0.5117
+  roc below 0.52 TabFM (zero-shot) planning-relax 0.3887
+  roc below 0.52 TabFM (zero-shot) wholesale-region 0.5165
+  roc below 0.52 AutoGluon (sec=300) meta-data 0.3925
+  roc below 0.52 AutoGluon (sec=300) planning-relax 0.4324
+  roc below 0.52 AutoGluon (sec=300) wholesale-region 0.5065
+  roc below 0.52 MLJAR (sec=300) meta-data 0.4847
+  roc below 0.52 MLJAR (sec=300) planning-relax 0.4598
+  roc below 0.52 MLJAR (sec=300) wholesale-region 0.4972
+  roc below 0.52 FLAML (sec=300) meta-data 0.4318
+  roc below 0.52 FLAML (sec=300) planning-relax 0.3894
+  roc below 0.52 LightAutoML (sec=300) meta-data 0.5027
+  roc below 0.52 LightAutoML (sec=300) planning-relax 0.4307
+
+population: 108 datasets with all 21 models, from 128 published (removed because a model has no predictions or by quarantine: 20, the verdict applies to these 108, not to all 128); 4 outer folds each
+PR AUC: first TabFM (zero-shot), top three ['TabFM (zero-shot)', 'TabPFN-3.5 (GridSearch)', 'TabICL (GridSearch)']; mean score first TabFM (zero-shot)
+   order: TabFM (zero-shot) 4.44 > TabPFN-3.5 (GridSearch) 4.75 > TabICL (GridSearch) 5.02 > TabPFN-3.5-fast (GridSearch) 5.20 > TabPFN-3 (GridSearch) 6.02 > AutoGluon (sec=300) 8.06 > LightAutoML (sec=300) 9.52 > CatBoost (Optuna) 10.52 > MLJAR (sec=300) 11.65 > LightGBM Linear (Optuna) 11.72 > LightGBM (Optuna) 11.94 > XGBoost (Optuna) 12.44 > Random Forest (Optuna) 12.69 > ResNet (Optuna) 13.03 > FLAML (sec=300) 13.15 > SVC (GridSearch) 13.36 > MLP (Optuna) 13.43 > HistGradientBoosting (Optuna) 14.16 > Logistic Regression (GridSearch) 15.14 > SGD (Optuna) 16.36 > TabNet (Optuna) 18.42
+ROC AUC: first TabFM (zero-shot), top three ['TabFM (zero-shot)', 'TabPFN-3.5 (GridSearch)', 'TabPFN-3.5-fast (GridSearch)']; mean score first TabFM (zero-shot)
+   order: TabFM (zero-shot) 4.01 > TabPFN-3.5 (GridSearch) 4.56 > TabPFN-3.5-fast (GridSearch) 4.88 > TabICL (GridSearch) 4.95 > TabPFN-3 (GridSearch) 5.50 > AutoGluon (sec=300) 8.22 > LightAutoML (sec=300) 9.12 > CatBoost (Optuna) 10.13 > MLJAR (sec=300) 11.69 > LightGBM (Optuna) 12.44 > LightGBM Linear (Optuna) 12.46 > XGBoost (Optuna) 12.53 > Random Forest (Optuna) 12.73 > FLAML (sec=300) 12.82 > SVC (GridSearch) 13.54 > MLP (Optuna) 13.64 > ResNet (Optuna) 13.74 > HistGradientBoosting (Optuna) 14.40 > Logistic Regression (GridSearch) 15.12 > SGD (Optuna) 15.92 > TabNet (Optuna) 18.59
+description: models in another position 8 of 21, max shift 3, Spearman 0.990
+significant pairs (Holm 0.05): PR AUC 150, ROC AUC 152 of 210; status differs on 10; sign flips 0
+  significant under one metric only: AutoGluon (sec=300) vs LightAutoML (sec=300): PR AUC +1, ROC AUC +0
+  significant under one metric only: CatBoost (Optuna) vs LightGBM (Optuna): PR AUC +0, ROC AUC +1
+  significant under one metric only: CatBoost (Optuna) vs LightGBM Linear (Optuna): PR AUC +0, ROC AUC +1
+  significant under one metric only: CatBoost (Optuna) vs XGBoost (Optuna): PR AUC +0, ROC AUC +1
+  significant under one metric only: FLAML (sec=300) vs HistGradientBoosting (Optuna): PR AUC +0, ROC AUC +1
+  significant under one metric only: HistGradientBoosting (Optuna) vs XGBoost (Optuna): PR AUC +0, ROC AUC -1
+  significant under one metric only: LightAutoML (sec=300) vs Random Forest (Optuna): PR AUC +0, ROC AUC +1
+  significant under one metric only: Logistic Regression (GridSearch) vs MLP (Optuna): PR AUC -1, ROC AUC +0
+  significant under one metric only: Logistic Regression (GridSearch) vs ResNet (Optuna): PR AUC -1, ROC AUC +0
+  significant under one metric only: MLP (Optuna) vs Random Forest (Optuna): PR AUC -1, ROC AUC +0
+PR AUC: foundation models significantly better than an AutoML framework in 20 of 20 pairs
+ROC AUC: foundation models significantly better than an AutoML framework in 20 of 20 pairs
+AutoML positions (rank, PR AUC / ROC AUC): AutoGluon (sec=300) 6/6; MLJAR (sec=300) 9/9; FLAML (sec=300) 15/14; LightAutoML (sec=300) 7/7
+
+pairs at the first-place and top-three boundaries, Wilcoxon over datasets, Holm over the 210 pairs of the metric:
+  PR AUC: TabFM (zero-shot) vs TabPFN-3.5 (GridSearch): average ranks 4.44 vs 4.75, mean score difference +0.0001, p_raw 0.196, Holm 1
+  ROC AUC: TabFM (zero-shot) vs TabPFN-3.5 (GridSearch): average ranks 4.01 vs 4.56, mean score difference +0.0006, p_raw 0.028, Holm 0.934
+  PR AUC: TabICL (GridSearch) vs TabPFN-3.5-fast (GridSearch): average ranks 5.02 vs 5.20, mean score difference -0.0004, p_raw 0.856, Holm 1
+  ROC AUC: TabICL (GridSearch) vs TabPFN-3.5-fast (GridSearch): average ranks 4.95 vs 4.88, mean score difference -0.0003, p_raw 0.748, Holm 1
+
+criterion: first place changes False; top three changes True; sign flips False
+VERDICT: the decision CHANGES under the pre-registered rule

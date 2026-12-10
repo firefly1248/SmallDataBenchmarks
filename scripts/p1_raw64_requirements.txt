@@ -1,0 +1,13 @@
+# E4 venv (python 3.12), P1's pins from valeman/classifier_calibration@a52349f requirements.txt; scipy is unpinned there, set to the release of the archive's date; pyarrow is not pinned there but 26 needs numpy 2, so the last release that works with numpy 1.26 is set
+xgboost==3.0.2
+catboost==1.2.8
+lightgbm==4.6.0
+betacal==1.1.0
+venn-abers==1.4.6
+openml==0.15.1
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.5.2
+diskcache==5.6.3
+scipy==1.16.2
+pyarrow==21.0.0

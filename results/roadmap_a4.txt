@@ -1,0 +1,27 @@
+raw variant, per model: datasets, mean Brier, mean top-label ECE (column ece)
+  TabFM (zero-shot)              n=108  Brier 0.1881  ECE 0.0367
+  TabPFN-3 (GridSearch)          n=108  Brier 0.2127  ECE 0.0443
+  TabPFN-3.5 (GridSearch)        n=108  Brier 0.2103  ECE 0.0429
+  TabPFN-3.5-fast (GridSearch)   n=108  Brier 0.2129  ECE 0.0427
+  TabICL (GridSearch)            n=108  Brier 0.1905  ECE 0.0405
+  CatBoost (Optuna)              n=108  Brier 0.2394  ECE 0.0685
+  CatBoost log loss (Optuna)     n=108  Brier 0.2172  ECE 0.0378
+
+noise floor, top-label ECE of the raw scores of CatBoost, 20 binary datasets x 200 draws: estimator minus truth mean +0.0110, sd 0.0164 over datasets x draws, within a dataset across draws sd 0.0069
+  the sd of the raw top_ece itself is the spread of the true ECE between datasets, not estimator noise
+
+base CatBoost (Optuna); family of five top-tier comparisons, Holm; paired Wilcoxon over datasets
+  TabFM (zero-shot)              n=108  Brier diff -0.0513 (ahead 104, behind 4, p_raw 3.18e-18, Holm 1.59e-17)  ECE diff -0.0318 (SE over datasets 0.0045, descriptive Wilcoxon p 3.69e-15)
+  TabPFN-3 (GridSearch)          n=108  Brier diff -0.0266 (ahead 83, behind 25, p_raw 1.35e-05, Holm 3.22e-05)  ECE diff -0.0242 (SE over datasets 0.0046, descriptive Wilcoxon p 3.63e-09)
+  TabPFN-3.5 (GridSearch)        n=108  Brier diff -0.0290 (ahead 85, behind 23, p_raw 1.07e-05, Holm 3.22e-05)  ECE diff -0.0256 (SE over datasets 0.0050, descriptive Wilcoxon p 3.91e-09)
+  TabPFN-3.5-fast (GridSearch)   n=108  Brier diff -0.0264 (ahead 82, behind 26, p_raw 5.42e-05, Holm 5.42e-05)  ECE diff -0.0258 (SE over datasets 0.0047, descriptive Wilcoxon p 1.09e-08)
+  TabICL (GridSearch)            n=108  Brier diff -0.0489 (ahead 101, behind 7, p_raw 2.29e-17, Holm 9.15e-17)  ECE diff -0.0280 (SE over datasets 0.0048, descriptive Wilcoxon p 9.19e-11)
+
+base CatBoost log loss (Optuna); family of five top-tier comparisons, Holm; paired Wilcoxon over datasets
+  TabFM (zero-shot)              n=108  Brier diff -0.0291 (ahead 92, behind 16, p_raw 3.71e-14, Holm 1.85e-13)  ECE diff -0.0011 (SE over datasets 0.0018, descriptive Wilcoxon p 0.387)  vs estimator noise: not distinguishable (2 x estimator SE of a mean difference 0.0019)
+  TabPFN-3 (GridSearch)          n=108  Brier diff -0.0044 (ahead 68, behind 40, p_raw 0.125, Holm 0.19)  ECE diff +0.0065 (SE over datasets 0.0028, descriptive Wilcoxon p 0.0516)
+  TabPFN-3.5 (GridSearch)        n=108  Brier diff -0.0069 (ahead 70, behind 38, p_raw 0.0424, Holm 0.127)  ECE diff +0.0051 (SE over datasets 0.0030, descriptive Wilcoxon p 0.534)
+  TabPFN-3.5-fast (GridSearch)   n=108  Brier diff -0.0043 (ahead 71, behind 37, p_raw 0.0948, Holm 0.19)  ECE diff +0.0049 (SE over datasets 0.0026, descriptive Wilcoxon p 0.203)  vs estimator noise: distinguishable (2 x estimator SE of a mean difference 0.0019)
+  TabICL (GridSearch)            n=108  Brier diff -0.0267 (ahead 81, behind 27, p_raw 4.53e-10, Holm 1.81e-09)  ECE diff +0.0027 (SE over datasets 0.0022, descriptive Wilcoxon p 0.0231)  vs estimator noise: distinguishable (2 x estimator SE of a mean difference 0.0019)
+
+The estimator SE assumes independent estimator errors of the two models; the noise floor covers 20 binary datasets and CatBoost scores only, the comparison above 108 datasets of all class counts.

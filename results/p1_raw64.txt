@@ -1,0 +1,138 @@
+Scope: cb, xgb and lgbm at defaults only; P1's headline pools 21 learners. For these three P1's own Platt effect is small and mixed.
+Bins are different tasks, so a size effect cannot be separated from task identity; tasks +row / +map count tasks with a positive task-mean cost.
+A few tasks (APSFailure, hazelnut-spread-contaminant-detection, polish_companies_bankruptcy, taiwanese_bankruptcy_prediction) carry most of the mean %; read the medians.
+E4: 30 tasks, 450 cells of task x fold x model. Statistic: 100 * (arm - base) / base per cell, then the mean and the median.
+raw80 is P1's uncalibrated baseline (80 % of the data), raw64 the same learner on the 64 % part. Brier is single-class (half the B8 scale).
+The vs raw80 and vs raw64 columns use different denominators and do not add up. XGBoost scores stay float32 as in P1, so its raw and isotonic
+log loss is clipped at 1.2e-7 and the other arms at 2.2e-16; do not compare raw and calibrated log loss for xgb as if the floor were equal.
+Unpenalised fits that did not converge: prob 0, logit 0; separable calibration sets 0; of 450 cells.
+Missing cells of 30 x 5 x 3: 0; the run covers 30 of 30 tasks.
+
+brier, all models: 450 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +2.27     +1.28     24.4%                                       
+  lr_prob_c1                +2.80     +1.99     30.2%              +0.50     +0.59     38.2%
+  isotonic                  +0.19     +0.47     41.6%              -2.00     -0.94     64.9%
+  beta                      -1.00     -0.01     50.2%              -3.16     -1.38     80.4%
+  venn_abers                -0.29     +0.35     43.6%              -2.47     -0.93     66.7%
+  lr_prob_nopen             +2.29     +1.73     30.9%              -0.00     +0.52     39.6%
+  lr_logit_nopen            -1.09     -0.11     51.6%              -3.26     -1.38     81.8%
+
+brier, cb: 150 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +1.76     +0.80     24.7%                                       
+  lr_prob_c1                +5.26     +3.37      8.7%              +3.41     +2.13      9.3%
+  isotonic                  +3.10     +2.11     16.0%              +1.34     +0.36     34.7%
+  beta                      +1.48     +0.66     30.0%              -0.27     -0.07     62.7%
+  venn_abers                +2.54     +1.37     20.7%              +0.78     +0.21     39.3%
+  lr_prob_nopen             +4.17     +2.70     10.0%              +2.36     +1.47     13.3%
+  lr_logit_nopen            +1.29     +0.47     32.7%              -0.45     -0.11     62.7%
+
+brier, xgb: 150 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +2.54     +1.71     28.0%                                       
+  lr_prob_c1                +0.26     -0.16     51.3%              -2.27     -1.66     66.7%
+  isotonic                  -2.65     -1.92     66.0%              -5.04     -3.67     92.0%
+  beta                      -3.49     -2.58     70.7%              -5.85     -4.37     93.3%
+  venn_abers                -3.07     -2.05     66.7%              -5.45     -3.83     90.0%
+  lr_prob_nopen             +0.10     -0.20     50.7%              -2.41     -1.59     65.3%
+  lr_logit_nopen            -3.48     -2.71     70.7%              -5.85     -4.31     94.0%
+
+brier, lgbm: 150 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +2.50     +1.68     20.7%                                       
+  lr_prob_c1                +2.89     +2.37     30.7%              +0.34     +0.53     38.7%
+  isotonic                  +0.13     +0.35     42.7%              -2.29     -0.97     68.0%
+  beta                      -0.98     +0.00     50.0%              -3.36     -1.48     85.3%
+  venn_abers                -0.34     +0.33     43.3%              -2.75     -1.26     70.7%
+  lr_prob_nopen             +2.58     +2.44     32.0%              +0.04     +0.39     40.0%
+  lr_logit_nopen            -1.09     -0.05     51.3%              -3.47     -1.58     88.7%
+
+logloss, all models: 450 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +3.02     +1.67     17.6%                                       
+  lr_prob_c1                +2.05     +1.43     38.2%              -0.82     +0.45     45.8%
+  isotonic                 +17.61     +3.27     30.7%             +14.34     +1.65     40.0%
+  beta                      -5.71     -1.31     63.1%              -8.25     -3.24     84.7%
+  venn_abers                -4.94     -0.73     57.1%              -7.50     -2.52     72.0%
+  lr_prob_nopen             +0.86     +1.05     40.0%              -1.97     +0.14     49.1%
+  lr_logit_nopen            -5.70     -1.13     63.8%              -8.27     -2.97     85.6%
+
+logloss, cb: 150 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +1.58     +0.71     21.3%                                       
+  lr_prob_c1                +9.27     +5.27      6.7%              +7.49     +4.75      9.3%
+  isotonic                 +34.83     +7.80      5.3%             +32.54     +6.81      8.7%
+  beta                      +1.04     +0.49     34.7%              -0.52     -0.18     62.7%
+  venn_abers                +2.29     +1.08     23.3%              +0.71     +0.34     40.0%
+  lr_prob_nopen             +7.12     +3.56      8.7%              +5.40     +2.81     14.0%
+  lr_logit_nopen            +0.89     +0.43     35.3%              -0.66     -0.13     64.7%
+
+logloss, xgb: 150 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +3.93     +2.73     18.7%                                       
+  lr_prob_c1                -3.83     -3.61     66.0%              -7.27     -5.71     74.7%
+  isotonic                  -2.07     -2.88     62.7%              -5.62     -5.58     77.3%
+  beta                     -11.15     -8.94     87.3%             -14.28    -11.91     98.7%
+  venn_abers               -10.77     -9.12     84.7%             -13.89    -11.83     98.0%
+  lr_prob_nopen             -4.44     -3.88     66.7%              -7.85     -5.83     76.0%
+  lr_logit_nopen           -10.93     -8.71     87.3%             -14.13    -11.55     99.3%
+
+logloss, lgbm: 150 cells
+  arm             vs raw80 mean %  median %  improved    vs raw64 mean %  median %  improved
+  raw64                     +3.54     +2.23     12.7%                                       
+  lr_prob_c1                +0.72     +0.79     42.0%              -2.68     -0.42     53.3%
+  isotonic                 +20.08     +6.00     24.0%             +16.11     +3.11     34.0%
+  beta                      -7.03     -1.91     67.3%              -9.96     -5.14     92.7%
+  venn_abers                -6.34     -2.09     63.3%              -9.32     -4.28     78.0%
+  lr_prob_nopen             -0.11     +0.59     44.7%              -3.46     -0.93     57.3%
+  lr_logit_nopen            -7.08     -1.64     68.7%             -10.01     -5.12     92.7%
+
+By calibration rows (16 % of the data), Brier, all models, absolute change vs raw80 (single-class scale).
+      cal rows tasks  cells     raw64   median  lr_prob_c1   median  map cost  unpen prob  unpen logit tasks +row tasks +map
+         0-200     4     60  +0.00185 +0.00143    -0.00452 -0.00061  -0.00637    -0.00623     -0.00911          3          1
+       200-500     5     75  +0.00227 +0.00175    -0.00075 -0.00042  -0.00301    -0.00097     -0.00421          4          2
+      500-1000     3     45  +0.00242 +0.00193    +0.00260 +0.00280  +0.00018    +0.00189     +0.00018          3          2
+     1000-2000     8    120  +0.00133 +0.00097    +0.00123 +0.00186  -0.00009    +0.00133     -0.00153          8          5
+     2000-5000     3     45  +0.00263 +0.00171    +0.00198 +0.00145  -0.00066    +0.00203     +0.00136          3          0
+         5000+     7    105  +0.00042 +0.00024    +0.00091 +0.00108  +0.00049    +0.00094     -0.00004          7          6
+
+By calibration rows (16 % of the data), Brier, cb, absolute change vs raw80 (single-class scale).
+      cal rows tasks  cells     raw64   median  lr_prob_c1   median  map cost  unpen prob  unpen logit tasks +row tasks +map
+         0-200     4     20  +0.00191 +0.00055    +0.00732 +0.00570  +0.00541    +0.00339     +0.00197          4          4
+       200-500     5     25  +0.00164 +0.00080    +0.00444 +0.00530  +0.00280    +0.00326     +0.00117          4          5
+      500-1000     3     15  +0.00193 +0.00122    +0.00328 +0.00296  +0.00135    +0.00232     +0.00133          3          3
+     1000-2000     8     40  +0.00052 +0.00057    +0.00222 +0.00230  +0.00170    +0.00229     +0.00020          8          8
+     2000-5000     3     15  +0.00209 +0.00088    +0.00259 +0.00157  +0.00049    +0.00266     +0.00194          3          3
+         5000+     7     35  +0.00032 +0.00024    +0.00141 +0.00111  +0.00109    +0.00143     +0.00031          6          7
+
+By calibration rows (16 % of the data), Brier, xgb, absolute change vs raw80 (single-class scale).
+      cal rows tasks  cells     raw64   median  lr_prob_c1   median  map cost  unpen prob  unpen logit tasks +row tasks +map
+         0-200     4     20  +0.00306 +0.00415    -0.01439 -0.01761  -0.01744    -0.01498     -0.01861          4          0
+       200-500     5     25  +0.00185 +0.00194    -0.00586 -0.00672  -0.00771    -0.00548     -0.00941          4          1
+      500-1000     3     15  +0.00259 +0.00220    +0.00112 +0.00100  -0.00146    +0.00055     -0.00160          3          2
+     1000-2000     8     40  +0.00197 +0.00200    -0.00074 -0.00008  -0.00271    -0.00062     -0.00436          8          3
+     2000-5000     3     15  +0.00385 +0.00422    +0.00102 +0.00115  -0.00284    +0.00105     +0.00033          3          0
+         5000+     7     35  +0.00048 +0.00041    +0.00038 +0.00074  -0.00010    +0.00042     -0.00053          7          4
+
+By calibration rows (16 % of the data), Brier, lgbm, absolute change vs raw80 (single-class scale).
+      cal rows tasks  cells     raw64   median  lr_prob_c1   median  map cost  unpen prob  unpen logit tasks +row tasks +map
+         0-200     4     20  +0.00059 +0.00044    -0.00649 -0.00933  -0.00708    -0.00708     -0.01068          2          0
+       200-500     5     25  +0.00331 +0.00419    -0.00082 -0.00248  -0.00412    -0.00069     -0.00438          5          1
+      500-1000     3     15  +0.00274 +0.00193    +0.00339 +0.00276  +0.00064    +0.00280     +0.00081          3          2
+     1000-2000     8     40  +0.00148 +0.00149    +0.00222 +0.00267  +0.00073    +0.00232     -0.00042          8          6
+     2000-5000     3     15  +0.00196 +0.00152    +0.00233 +0.00146  +0.00037    +0.00238     +0.00181          3          3
+         5000+     7     35  +0.00046 +0.00024    +0.00095 +0.00125  +0.00049    +0.00098     +0.00011          6          5
+
+Reproduction of P1's archived metrics (|this run - archive| per cell):
+  metric   arm             median       max  cells  task of the max
+  brier    raw80         4.56e-11  5.21e-03    450  credit-g
+  brier    lr_prob_c1    2.74e-11  1.30e-03    450  credit-g
+  brier    isotonic      1.53e-10  6.46e-03    450  credit-g
+  brier    beta          3.72e-11  1.77e-03    450  credit-g
+  brier    venn_abers    5.55e-17  3.86e-03    450  credit-g
+  logloss  raw80         1.69e-10  1.25e-02    450  credit-g
+  logloss  lr_prob_c1    1.02e-10  3.75e-03    450  E-CommereShippingData
+  logloss  isotonic      6.10e-10  7.99e-01    450  credit-g
+  logloss  beta          1.04e-10  6.47e-03    450  credit-g
+  logloss  venn_abers    5.55e-17  1.13e-02    450  Marketing_Campaign

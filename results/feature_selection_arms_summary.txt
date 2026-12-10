@@ -1,0 +1,28 @@
+population: 128 datasets of 128 published (duplicates and trivial dropped), 4 outer folds, weighted PR AUC; not run or incomplete: none
+arm none against the stored catboost scores: 0 datasets differ by more than 1e-9 
+means none 0.8304, filter 0.8309, model 0.8306, filter_leaky 0.8309, model_leaky 0.8322
+
+contrasts (a minus b), median over datasets with a paired bootstrap interval:
+  filter - none                n=128 (equal 96)  median +0.0000 [+0.0000, +0.0000]  mean +0.0005  ahead 21 behind 11  p_raw 0.1207
+  model - none                 n=128 (equal 85)  median +0.0000 [+0.0000, +0.0000]  mean +0.0002  ahead 23 behind 20  p_raw 0.1964
+  model - filter               n=128 (equal 76)  median +0.0000 [+0.0000, +0.0000]  mean -0.0003  ahead 22 behind 30  p_raw 0.877
+
+Wilcoxon with Holm over the family of three contrasts:
+                    raw      holm
+filter none    0.120659  0.361978
+model  none    0.196350  0.392700
+       filter  0.876965  0.876965
+
+selection before the split (ranking on all rows of the dataset), whole population:
+  filter_leaky - none          n=128 (equal 96)  median +0.0000 [+0.0000, +0.0000]  mean +0.0005  ahead 16 behind 16  p_raw 0.4433
+  filter_leaky - filter        n=128 (equal 106)  median +0.0000 [+0.0000, +0.0000]  mean +0.0001  ahead 11 behind 11  p_raw 0.8076
+  model_leaky - none           n=128 (equal 81)  median +0.0000 [+0.0000, +0.0000]  mean +0.0018  ahead 29 behind 18  p_raw 0.003866
+  model_leaky - model          n=128 (equal 86)  median +0.0000 [+0.0000, +0.0000]  mean +0.0016  ahead 32 behind 10  p_raw 0.0003094
+Wilcoxon with Holm over the family of three, leaky arms against none and each other:
+                                raw      holm
+filter_leaky none          0.443286  0.443286
+model_leaky  none          0.003866  0.011597
+             filter_leaky  0.011718  0.023435
+
+kept features, mean share of the features: filter 0.95, model 0.92, filter_leaky 0.95, model_leaky 0.92
+outer folds where the arm kept every feature (so equals none): filter 460, model 440 of 512

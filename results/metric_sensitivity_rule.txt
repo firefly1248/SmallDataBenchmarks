@@ -1,0 +1,42 @@
+Pre-registration of the metric-sensitivity rule (roadmap numbers, Part B). Written before any ROC AUC was computed.
+
+Question. Does the decision change when the metric changes from weighted PR AUC to weighted ROC AUC? The order of
+models is not the question: any perturbation reorders neighbours.
+
+Roster, fixed in advance: the 17 models of MODEL_LABELS and the 4 AutoML frameworks (sec=300), 21 in all. The untuned
+SVC, Logistic Regression and Random Forest of compare_baseline_models.joblib are out: it stores scores, not predictions.
+
+Scores. Per outer fold from the stored predictions, then the mean of the four folds, as in entry["scores"]. Never pooled.
+ROC AUC is built as pr_auc_score is: binary on the second column, otherwise one-vs-rest weighted by the classes present
+in the fold (scripts.search_flatness.roc_auc).
+
+Population. Defined by PR AUC as published (duplicates and trivial datasets dropped, benchmark.results.scores) and carried
+to ROC AUC unchanged, then complete cases over the 21 models. A (model, dataset) pair that fails a check below is
+quarantined and its dataset leaves the population for both metrics.
+
+Ranking. Models are ordered by the mean over datasets of the per-dataset rank (benchmark.stats.average_ranks), lower is better.
+First place and top three are read from that order.
+
+Significant difference. benchmark.stats.wilcoxon_holm over all 210 pairs of the 21 models, inside each metric, with the
+Holm-adjusted p below 0.05. The sign of a pair is the sign of the mean paired difference over datasets.
+
+Criterion, one only. A metric change is significant for the decision if at least one of these holds:
+  1. the model in first place differs between the two metrics;
+  2. the set of the top three models differs between the two metrics;
+  3. at least one pair is significantly better under one metric and significantly worse under the other.
+The permutation count (models whose position differs) and the Spearman correlation of the average ranks are
+description, not verdict: on 21 models with many near-ties they are noisy, and a change of the split seed alone already
+permutes 2 of 7 models (split_seeds.csv, zero point of A5).
+
+Outcomes, written before the computation.
+  The decision changes (criterion holds): the article's paragraph on the metric stays, with the new number.
+  The decision does not change but the order moves: the paragraph is rewritten as "order inside the tier is unstable,
+    the choice of metric is not the cause", using the A5 zero point.
+  Nothing changes (not even the order beyond what A5 shows): the paragraph rests only on the documented AutoML case, and
+    the report says so.
+The result is reported in every outcome.
+
+Checks before the metrics are read (spec invariant 2). The PR AUC recomputed from the stored predictions must match
+entry["scores"] of the same checkpoint within 1e-9 and the published aggregate within 1e-6; a pair failing the second
+is quarantined, listed, and excluded. If more than 2 percent of the pairs mismatch, Part B is not run and the report says so.
+Folds with empty or missing predictions are excluded whole and counted; ROC AUC pairs with a mean below 0.52 are listed apart.
