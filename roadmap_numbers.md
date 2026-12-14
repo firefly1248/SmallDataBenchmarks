@@ -171,6 +171,120 @@ Up to 500 rows, AutoGluon (300 s) against CatBoost: mean +0.0000, ahead on 20, b
 
 Source: `results/roadmap_small.txt`.
 
+## D. Numbers that the roadmap article uses and the sections above do not carry
+
+Recomputed from `results/` on 2026-12-14 by `results/roadmap_article_checks/check_a.py` to `check_e.py` (shared loader `load.py`; run each from any directory, the output is stored next to the script). Where a table below was first computed in another section the earlier one stands; this section only adds splits and contrasts.
+
+### D1. TabICL against the outer and the tuning score of LightGBM, datasets of 200 rows or fewer
+
+16 of the 108 datasets have 200 rows or fewer. LightGBM: TPE, 50 trials, 5 seeds, mean of `outer`, `search` and `fresh` per dataset (`results/search_inner_all.csv`); TabICL: `mean_prauc` of the 108-dataset frame.
+
+| comparison | mean difference | TabICL ahead |
+|---|---|---|
+| TabICL - LightGBM outer score | +0.0369 | 16 of 16 |
+| TabICL - LightGBM search (tuning) score | +0.0133 | 10 of 16 |
+| TabICL - LightGBM fresh-split score | | 15 of 16 |
+| LightGBM search - outer | +0.0236 | |
+| TabICL - tuned CatBoost | +0.0225 | 13 of 16 |
+
+Source: `results/roadmap_article_checks/check_a.txt` (script `check_a.py`).
+
+### D2. glioma16 and the 500-row subgroup of the feature selection arms
+
+glioma16 (50 rows, 16 features), mean PR AUC per arm: none 0.9042, model 0.8232, model_leaky 0.8801. Per outer fold (none / model / model_leaky): fold 0 0.7546 for all three, fold 1 0.9004 / 0.5764 / 0.8040, fold 2 1.0 for all three, fold 3 0.9617 for all three. All of the gap is in fold 1.
+
+At 500 rows or fewer (40 of the 128 datasets):
+
+| contrast | all 40 | without glioma16 (39) |
+|---|---|---|
+| model - none, mean [95 % bootstrap over datasets] | -0.0020 [-0.0067, +0.0008], 8 up / 7 down | -0.0000 [-0.0011, +0.0011], 8 up / 6 down |
+| filter - none | +0.0015 [+0.0004, +0.0027], ahead 11, behind 1 | +0.0015 [+0.0004, +0.0028] |
+| model_leaky - model | +0.0037 [+0.0008, +0.0077] | +0.0024 [+0.0004, +0.0051] |
+
+The most negative leak is hill-valley-with-noise (1,212 rows, 100 features): model_leaky - model = -0.0165.
+
+Source: `results/roadmap_article_checks/check_a.txt`.
+
+### D3. Split-seed study at the level of one dataset
+
+`results/split_seeds.csv`, TabICL - CatBoost per dataset and seed, 30 datasets, 3 seeds. Spread = max minus min over the seeds.
+
+| group | datasets | median SD over seeds | median spread | 90th percentile spread | largest spread | sign changes |
+|---|---|---|---|---|---|---|
+| all | 30 | 0.0021 | 0.0041 | 0.0332 | 0.0774 | 8 |
+| 500 rows or fewer | 10 | 0.0132 | 0.0249 | 0.0339 | 0.0508 | 4 |
+| over 500 rows | 20 | 0.0009 | 0.0017 | 0.0293 | 0.0774 | 4 |
+
+CatBoost's own score: median SD over seeds 0.0100 at 500 rows or fewer, 0.0028 over all 30. Per-seed mean TabICL - CatBoost at 500 rows or fewer: 0.0159, 0.0211, 0.0098.
+
+Source: `results/roadmap_article_checks/check_b.txt`.
+
+### D4. Post-release binary datasets (14), against CatBoost
+
+`results/post_release.csv`. Paired differences, bootstrap 10,000 draws over datasets.
+
+| model | mean | interval | median | ahead / behind |
+|---|---|---|---|---|
+| TabICL | +0.0135 | [+0.0031, +0.0225] | +0.0117 | 13 / 1 |
+| TabPFN-3 | +0.0082 | [-0.0039, +0.0172] | +0.0116 | 12 / 2 |
+| LightGBM | -0.0035 | [-0.0167, +0.0052] | +0.0020 | 10 / 4 |
+
+Ratio of the post-release mean gap to the same model's mean gap against CatBoost on the 108 datasets: TabICL 0.57 (0.0135 / 0.0235), TabPFN-3 0.37 (0.0082 / 0.0219).
+
+Source: `results/roadmap_article_checks/check_b.txt`.
+
+### D5. Default CatBoost against CatBoost tuned on PR AUC, by size
+
+Default = `catboost_default`, `raw_full`, block 1 of `results/calibration_default_arm.csv` (library defaults, built bare: `build_default` in `scripts/calibration_default_arm.py`). Tuned = "CatBoost (Optuna)". 108 datasets. Difference = tuned minus default.
+
+| rows | datasets | PR AUC mean [95 % bootstrap] | median | tuned ahead / behind | Brier: tuned / default / log-loss tuned | ECE: tuned / default / log-loss tuned |
+|---|---|---|---|---|---|---|
+| all | 108 | +0.0069 [+0.0031, +0.0110] | +0.0016 | 64 / 40 (p 0.001) | 0.239 / 0.232 / 0.217 | 0.0685 / 0.0583 / 0.0378 |
+| up to 500 | 36 | +0.0075 [-0.0006, +0.0166] | -0.0001 | 17 / 19 (p 0.38) | 0.312 / 0.281 / 0.265 | 0.1266 / 0.0924 / 0.0718 |
+| up to 200 | 16 | +0.0028 [-0.0087, +0.0152] | +0.0007 | 8 / 8 | 0.312 / 0.268 / 0.255 | 0.1566 / 0.1107 / 0.0947 |
+| 200-500 | 20 | +0.0113 [+0.0008, +0.0247] | -0.0006 | 9 / 11 | 0.312 / 0.291 / 0.273 | 0.1026 / 0.0778 / 0.0535 |
+| 500-2,000 | 30 | +0.0069 [+0.0001, +0.0141] | +0.0044 | 21 / 8 | 0.312 / 0.311 / 0.292 | 0.0675 / 0.0653 / 0.0337 |
+| over 2,000 | 42 | +0.0063 [+0.0020, +0.0113] | +0.0002 | 26 / 13 | 0.125 / 0.133 / 0.123 | 0.0195 / 0.0242 / 0.0116 |
+
+TabICL against default CatBoost at 500 rows or fewer: mean +0.0255, median +0.0174, ahead on 33 of 36 (against tuned CatBoost: +0.0180, +0.0090, 29 of 36). Brier is the multiclass-summed scale of `calibration_metrics.csv`.
+
+Source: `results/roadmap_article_checks/check_c.txt` (script `check_c.py`).
+
+### D6. One table by size band (the size-band figure in the article)
+
+`results/roadmap_article_checks/size_table.csv`, script `check_d.py`. Bands 50-200, 200-500, 500-2,000, over 2,000. 108 datasets: 16 / 20 / 30 / 42. Tuning excess (LightGBM, 131 datasets: 18 / 23 / 38 / 52): +0.0197 / +0.0162 / +0.0018 / -0.0020 (medians +0.0092 / +0.0106 / +0.0017 / 0.0000; fresh split +0.0026 / +0.0051 / -0.0021 / -0.0037). Fold spread, median over datasets of the median over models of the SD of the four fold scores: 0.0517 / 0.0255 / 0.0142 / 0.0028 (means 0.0597 / 0.0304 / 0.0181 / 0.0088). TabICL - tuned CatBoost: median +0.0071 / +0.0096 / +0.0071 / +0.0021, ahead 13 of 16 / 16 of 20 / 26 of 30 / 35 of 42.
+
+### D7. Calibration of TabICL and TabFM split by class count (against CatBoost log loss, raw variant)
+
+| model | task | ECE diff | Brier diff |
+|---|---|---|---|
+| TabICL | binary (52) | +0.0099, lower on 15, raw p 0.00015 | -0.0279, lower on 37, raw p 0.0013 |
+| TabICL | multiclass (56) | -0.0040, raw p 0.62 | -0.0256, raw p 7e-08 |
+| TabFM | binary (52) | +0.0034, raw p 0.62 | -0.0270, raw p 7.8e-06 |
+| TabFM | multiclass (56) | -0.0053, raw p 0.062 | -0.0311, raw p 1.2e-09 |
+
+Source: `results/roadmap_article_checks/check_e.txt`. The TabICL temperature choice (0.7 in 114 of 120 recorded binary folds) is read from `results/best_params.csv`.
+
+### D8. Serving times at the scale of a small dataset
+
+`results/inference_speed.csv`, mean over the four folds of `predict_1row_s`, range over the four datasets with at most 350 training rows (66, 123, 161, 302):
+
+| model | one call |
+|---|---|
+| CatBoost | 0.1 to 0.8 ms |
+| TabICL | 0.13 to 0.92 s |
+| TabPFN-3.5 | 0.65 to 0.90 s |
+| TabPFN-3.5-fast | 0.27 to 0.86 s |
+| TabFM (MPS) | 0.9 to 2.0 s |
+| TabFM (CPU) | 10 to 25 s |
+
+Slowest dataset (volcanoes-c1, 7,500 training rows): TabPFN-3.5 77.8 s, TabPFN-3.5-fast 39.8 s, TabFM (MPS) 66.2 s, TabICL 22.0 s, CatBoost 0.11 ms. `predict_1row_s` is the time of one call that scores one row, not a per-row cost.
+
+### D9. Pointers and web sources
+
+- Size sweep of post-hoc calibrators (isotonic worse than raw at 100 held-out rows or fewer, break-even near 200; Platt helps on binary data from 100; temperature never hurts): `Findings_notes.md`, size-sweep table of the strict-split section (Brier against `raw_A`, datasets of about 2,100 rows or more, C of 50 to 400, boosters tuned on PR AUC).
+- Web sources read on 2026-12-14: Elor and Averbuch-Elor (arXiv 2201.08528: threshold optimization gives quality similar to balancing for label metrics); TabICL README FAQ (no tests below 300 samples; TabICLv2 pretrained on 300 to 48K training samples); Google Cloud blog of 2026-09-01 (TabFM in BigQuery in preview); TabPFN-2.5 report (arXiv 2511.08667: base model synthetic only, Real-TabPFN-2.5 tuned on 43 real datasets, deduplicated against TabArena); Hugging Face model card of TabICL v1 checkpoints and AutoGluon's TabICL page (BSD-3-Clause).
+
 ## Part 0. Draft against repository
 
 Draft: ~/.sdb-runs/roadmap_article_draft.md (line numbers refer to it). Verdicts: ok / wrong / mixed / no source. Paths relative to SmallDataBenchmarks unless stated.

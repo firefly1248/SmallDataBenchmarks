@@ -1,0 +1,44 @@
+fs datasets 128
+none 0.904189857761286 [np.float64(0.7546), np.float64(0.9004), np.float64(1.0), np.float64(0.9617)]
+model 0.8231848508634221 [np.float64(0.7546), np.float64(0.5764), np.float64(1.0), np.float64(0.9617)]
+model_leaky 0.8800736961451245 [np.float64(0.7546), np.float64(0.804), np.float64(1.0), np.float64(0.9617)]
+<=500 n 40
+all<=500 40 model-none mean -0.0020 boot [-0.0067  0.0008] n+/- 8 7
+  filter-none mean 0.0015 boot [0.0004 0.0027] 11 1
+  leaky-model 0.0037 [0.0008 0.0077]
+excl glioma16 39 model-none mean -0.0000 boot [-0.0011  0.0011] n+/- 8 6
+  filter-none mean 0.0015 boot [0.0004 0.0028] 11 1
+  leaky-model 0.0024 [0.0004 0.0051]
+<=200 in 108: 16
+seed
+0    131
+1    131
+2    131
+3    131
+4    131
+Name: dataset, dtype: int64
+                               tabicl      cb  lgb_outer  lgb_search  lgb_fresh
+dataset                                                                        
+appendicitis                   0.7238  0.7188     0.7106      0.7416     0.6928
+blogger                        0.8881  0.9067     0.8360      0.8864     0.8691
+colon32                        0.8783  0.8808     0.8573      0.8906     0.8458
+glioma16                       0.9207  0.9042     0.8874      0.9303     0.9162
+hayes-roth                     0.9621  0.9347     0.9512      0.9443     0.9433
+hepatitis                      0.9630  0.9571     0.9566      0.9650     0.9574
+iris                           0.9931  0.9900     0.9862      0.9910     0.9863
+leukemia-haslinger             0.9233  0.9221     0.9192      0.9293     0.9209
+lsvt-voice-rehabilitation      0.9731  0.9079     0.9137      0.9333     0.9125
+molecular-promotor-gene        0.9800  0.9498     0.9451      0.9649     0.9540
+parkinsons                     0.9979  0.9916     0.9880      0.9905     0.9876
+planning-relax                 0.3128  0.3194     0.2858      0.3818     0.3264
+robot-failure-lp1              0.9661  0.9338     0.9204      0.9135     0.9053
+robot-failure-lp4              0.9847  0.9769     0.9709      0.9660     0.9360
+robot-failure-lp5              0.8179  0.7312     0.7306      0.8052     0.7856
+teaching-assistant-evaluation  0.7579  0.6586     0.5942      0.5968     0.5966
+missing 0
+TabICL > lgb outer: 16 / 16
+TabICL > lgb search: 10 / 16
+TabICL > lgb fresh: 15 / 16
+mean tabicl-lgb_outer 0.0369, tabicl-lgb_search 0.0133, search-outer 0.0236
+tabicl-cb mean 0.0225
+108: 108 98 76

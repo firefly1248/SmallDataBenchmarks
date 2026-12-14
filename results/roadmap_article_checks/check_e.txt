@@ -1,0 +1,10 @@
+binary 52 multiclass 56
+binary     TabICL (GridSearch)    ece   diff +0.0099 ahead(lower) 15/52 raw p 0.00015
+binary     TabICL (GridSearch)    brier diff -0.0279 ahead(lower) 37/52 raw p 0.0013
+binary     TabFM (zero-shot)      ece   diff +0.0034 ahead(lower) 28/52 raw p 0.62
+binary     TabFM (zero-shot)      brier diff -0.0270 ahead(lower) 44/52 raw p 7.8e-06
+multiclass TabICL (GridSearch)    ece   diff -0.0040 ahead(lower) 28/56 raw p 0.62
+multiclass TabICL (GridSearch)    brier diff -0.0256 ahead(lower) 44/56 raw p 7e-08
+multiclass TabFM (zero-shot)      ece   diff -0.0053 ahead(lower) 31/56 raw p 0.062
+multiclass TabFM (zero-shot)      brier diff -0.0311 ahead(lower) 48/56 raw p 1.2e-09
+['model', 'dataset', 'fold', 'param', 'value']

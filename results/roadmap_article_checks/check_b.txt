@@ -1,0 +1,14 @@
+all30 30 median SD 0.0021 mean SD 0.0078 median range 0.0041 90th range 0.0332 max range 0.0774 flips 8
+<=500 10 median SD 0.0132 mean SD 0.0116 median range 0.0249 90th range 0.0339 max range 0.0508 flips 4
+>500 20 median SD 0.0009 mean SD 0.0059 median range 0.0017 90th range 0.0293 max range 0.0774 flips 4
+share of datasets where |single-seed diff - 3-seed mean|>0.02: 0.078
+<=500 same: 0.1
+catboost SD <=500 median 0.0100; all 0.0028
+[0.0159, 0.0211, 0.0098]
+['lgbm' 'catboost' 'tabicl' 'tabpfn3'] 14
+['catboost', 'lgbm', 'tabicl', 'tabpfn3']
+lgbm 14 mean -0.0035 [-0.0167  0.0052] med 0.0020 10 4
+tabicl 14 mean 0.0135 [0.0031 0.0225] med 0.0117 13 1
+tabpfn3 14 mean 0.0082 [-0.0039  0.0172] med 0.0116 12 2
+tabicl main gap 0.0235 post gap 0.0135 ratio 0.57
+tabpfn3 main gap 0.0219 post gap 0.0082 ratio 0.37

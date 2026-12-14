@@ -1,0 +1,20 @@
+{'n': 0, 'pr_def': 0, 'pr_tuned': 0, 'br_def': 0, 'br_tuned': 0, 'br_ll': 0, 'ece_def': 0, 'ece_tuned': 0, 'ece_ll': 0, 'pr_tab': 0}
+all108 n=108 tuned-default PRAUC mean +0.0069 [0.0031 0.011 ] median +0.0016 ahead 64 behind 40 p 0.001
+   Brier tuned 0.239 default 0.232 logloss-tuned 0.217; ECE tuned 0.0685 default 0.0583 ll 0.0378
+   TabICL-default mean +0.0304 median +0.0100 ahead 96/108 ; TabICL-tuned mean +0.0235 median +0.0058
+<=500 n=36 tuned-default PRAUC mean +0.0075 [-0.0006  0.0166] median -0.0001 ahead 17 behind 19 p 0.379
+   Brier tuned 0.312 default 0.281 logloss-tuned 0.265; ECE tuned 0.1266 default 0.0924 ll 0.0718
+   TabICL-default mean +0.0255 median +0.0174 ahead 33/36 ; TabICL-tuned mean +0.0180 median +0.0090
+<=200 n=16 tuned-default PRAUC mean +0.0028 [-0.0087  0.0152] median +0.0007 ahead 8 behind 8 p 0.900
+   Brier tuned 0.312 default 0.268 logloss-tuned 0.255; ECE tuned 0.1566 default 0.1107 ll 0.0947
+   TabICL-default mean +0.0252 median +0.0162 ahead 15/16 ; TabICL-tuned mean +0.0225 median +0.0071
+200-500 n=20 tuned-default PRAUC mean +0.0113 [0.0008 0.0247] median -0.0006 ahead 9 behind 11 p 0.294
+   Brier tuned 0.312 default 0.291 logloss-tuned 0.273; ECE tuned 0.1026 default 0.0778 ll 0.0535
+   TabICL-default mean +0.0257 median +0.0174 ahead 18/20 ; TabICL-tuned mean +0.0144 median +0.0096
+500-2000 n=30 tuned-default PRAUC mean +0.0069 [0.0001 0.0141] median +0.0044 ahead 21 behind 8 p 0.023
+   Brier tuned 0.312 default 0.311 logloss-tuned 0.292; ECE tuned 0.0675 default 0.0653 ll 0.0337
+   TabICL-default mean +0.0526 median +0.0175 ahead 26/30 ; TabICL-tuned mean +0.0456 median +0.0071
+>2000 n=42 tuned-default PRAUC mean +0.0063 [0.002  0.0113] median +0.0002 ahead 26 behind 13 p 0.008
+   Brier tuned 0.125 default 0.133 logloss-tuned 0.123; ECE tuned 0.0195 default 0.0242 ll 0.0116
+   TabICL-default mean +0.0187 median +0.0047 ahead 37/42 ; TabICL-tuned mean +0.0124 median +0.0021
+<=500 Brier default-lltuned 0.0161 ahead (ll better) 28 ECE 0.0206
