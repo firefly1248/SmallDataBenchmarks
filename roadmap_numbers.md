@@ -70,6 +70,21 @@ Paired Wilcoxon over the 108 datasets, family of five comparisons per baseline, 
 - Against PR AUC tuned CatBoost every top-tier model is ahead on Brier (Holm at most 5.4e-5). Against log-loss tuned CatBoost only TabFM and TabICL are ahead on Brier; the three TabPFN variants are not separable, and no top-tier ECE is lower than 0.0378 by more than 0.0011.
 - Source: `results/roadmap_a4.txt`.
 
+### A4u. TabPFN with class balancing undone
+
+The TabPFN grid tunes `balance_probabilities` on PR AUC. On binary data PR AUC does not change with it, so the tie goes to True: 603 of 624 binary folds over the three versions. TabPFN applies it last, dividing by the training class shares and renormalising, so it inverts exactly from the stored predictions; the grid's `n_estimators` choice does not change. Multiclass rows stay as stored. Baseline: CatBoost log loss (Optuna); Holm over the models per metric.
+
+| model | binary (52): Brier, ahead | binary: ECE, Holm | pooled (108): Brier, ahead | pooled: ECE, Holm |
+|---|---|---|---|---|
+| TabPFN-3 | -0.0251, 47 | +0.0053, 0.27 | -0.0208, 89 | +0.0025, 0.77 |
+| TabPFN-3.5 | -0.0325, 44 | +0.0021, 1 | -0.0270, 91 | -0.0008, 0.074 |
+| TabPFN-3.5-fast | -0.0293, 46 | +0.0042, 1 | -0.0250, 94 | -0.0001, 0.24 |
+| TabFM | | | -0.0291, 92 | -0.0011, 0.77 |
+| TabICL | | | -0.0267, 81 | +0.0027, 0.093 |
+
+- Every Brier and log-loss gap has Holm p below 2e-6. With balancing undone, all five top-tier models are ahead of the log-loss booster on Brier by 0.021 to 0.029; none separates on ECE.
+- Source: `results/roadmap_a4u.txt`, per dataset `results/tabpfn_unbalanced_calibration.csv`.
+
 ## A5. Robustness of the ranking to the split seed
 
 Source: `results/split_seeds.csv`, 3 seeds, 7 models (catboost, hgb, lgbm, tabfm, tabicl, tabpfn3, tabpfn35), 30 datasets scored by every model under every seed.
@@ -132,6 +147,29 @@ Selection before the split (rankings on all rows of the dataset, test rows inclu
 Mean PR AUC with selection before the split: filter 0.8309, model 0.8322. The number for the article's phrase: ranking on all rows lifts the model-based arm by +0.0016 over the same arm inside the fold, where selection inside the fold gains +0.0002 over no selection.
 
 Source: `results/feature_selection_arms_summary.txt`, per-dataset and per-fold scores in `results/feature_selection_arms.csv`.
+
+## Small data
+
+Tuning excess: LightGBM, TPE 50 trials, 5 seeds, 131 datasets. Inner-loop score minus outer score, mean over folds and seeds.
+
+| n_rows | datasets | inner - outer, mean / median | fresh split - outer, mean |
+|---|---|---|---|
+| 50-200 | 18 | +0.0197 / +0.0092 | +0.0026 |
+| 200-500 | 23 | +0.0162 / +0.0106 | +0.0051 |
+| 500-1,000 | 21 | +0.0066 / +0.0068 | +0.0016 |
+| over 1,000 | 69 | -0.0025 / -0.0000 | -0.0044 |
+
+TabICL against tuned CatBoost, 108 datasets scored by all 21 models:
+
+| n_rows | datasets | mean | median | TabICL ahead |
+|---|---|---|---|---|
+| up to 500 | 36 | +0.0180 (95 % bootstrap over datasets +0.0095 to +0.0279) | +0.0090 | 29 |
+| 500-2,000 | 30 | +0.0456 | +0.0071 | 26 |
+| over 2,000 | 42 | +0.0124 | +0.0021 | 35 |
+
+Up to 500 rows, AutoGluon (300 s) against CatBoost: mean +0.0000, ahead on 20, behind on 16. TabICL is ahead of AutoGluon on 28 of 36.
+
+Source: `results/roadmap_small.txt`.
 
 ## Part 0. Draft against repository
 

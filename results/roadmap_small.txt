@@ -1,0 +1,15 @@
+LightGBM, TPE 50 trials, 131 datasets, seeds [0, 1, 2, 3, 4]: inner-loop (search) and fresh-split score minus outer score, mean over folds and seeds, by n_rows
+                search_minus_outer                 fresh_minus_outer                
+                             count    mean  median             count    mean  median
+n_rows                                                                              
+(0.0, 200.0]                    18  0.0197  0.0092                18  0.0026  0.0004
+(200.0, 500.0]                  23  0.0162  0.0106                23  0.0051  0.0031
+(500.0, 1000.0]                 21  0.0066  0.0068                21  0.0016  0.0016
+(1000.0, inf]                   69 -0.0025 -0.0000                69 -0.0044 -0.0004
+
+metric_sensitivity.csv, 108 datasets scored by all 21 models
+  TabICL - CatBoost, 0 < n_rows <= 500: 36 datasets, mean +0.0180, median +0.0090, ahead 29
+  TabICL - CatBoost, 500 < n_rows <= 2000: 30 datasets, mean +0.0456, median +0.0071, ahead 26
+  TabICL - CatBoost, 2000 < n_rows <= inf: 42 datasets, mean +0.0124, median +0.0021, ahead 35
+  n_rows <= 500: 95 % bootstrap interval over datasets (10,000 draws, seed 0) +0.0095 to +0.0279
+  n_rows <= 500: AutoGluon - CatBoost mean +0.0000, ahead 20, behind 16; TabICL ahead of AutoGluon on 28 of 36

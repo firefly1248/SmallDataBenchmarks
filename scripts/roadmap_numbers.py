@@ -1,8 +1,10 @@
-"""Roadmap numbers: extraction from saved results (A1, A4, A5) and the metric-sensitivity check (B).
+"""Roadmap numbers: extraction from saved results (A1, A4, A4u, A5, small) and the metric-sensitivity check (B).
 
 Usage: .venv/bin/python -m scripts.roadmap_numbers a1 | tee results/roadmap_a1.txt
        .venv/bin/python -m scripts.roadmap_numbers a4 | tee results/roadmap_a4.txt
+       .venv/bin/python -m scripts.roadmap_numbers a4u | tee results/roadmap_a4u.txt
        .venv/bin/python -m scripts.roadmap_numbers a5 | tee results/roadmap_a5.txt
+       .venv/bin/python -m scripts.roadmap_numbers small | tee results/roadmap_small.txt
        .venv/bin/python -m scripts.roadmap_numbers b  | tee results/metric_sensitivity_summary.txt
 
 b reads results/metric_sensitivity_rule.txt, prints its sha256 first, and refuses to run without it.
@@ -12,17 +14,20 @@ import itertools
 import os
 import subprocess
 import sys
+import warnings
 
 import joblib
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr, wilcoxon
 
+from benchmark.calibration import brier_score, expected_calibration_error
 from benchmark.metrics import pr_auc_baseline, pr_auc_score
 from benchmark.plots import AUTOML_LABELS, MODEL_LABELS
-from benchmark.results import automl_path, complete_cases, scores as published
+from benchmark.results import CALIBRATION_POPULATION, automl_path, complete_cases, scores as published
 from benchmark.stats import average_ranks, holm, wilcoxon_holm
 from config import DUPLICATE_DATASETS
+from scripts.calibration_metrics import log_loss_floored
 from scripts.search_flatness import roc_auc
 
 RULE = "results/metric_sensitivity_rule.txt"
@@ -126,6 +131,101 @@ def a5():
         rho = spearmanr(ranks[a], ranks[b].reindex(ranks[a].index)).statistic
         print(f"  seeds {a} vs {b}: models in another position {moved} of {len(models)}, max shift {shift}, Spearman {rho:.3f}")
     print("  first place by seed: " + ", ".join(f"{seed} {r.index[0]}" for seed, r in ranks.items()))
+
+
+# ---------------------------------------------------------------- A4u
+
+TABPFN = {"tabpfn3": "TabPFN-3 (GridSearch)", "tabpfn35": "TabPFN-3.5 (GridSearch)",
+          "tabpfn35fast": "TabPFN-3.5-fast (GridSearch)"}
+CAL = {"ece": expected_calibration_error, "brier": brier_score, "log_loss": log_loss_floored}
+
+
+def a4u():
+    """A4 with TabPFN's balance_probabilities undone on binary folds.
+
+    TabPFN applies the balancing last, p / pi_train renormalised (pi_train from the fit labels), so q = p * pi / sum(p * pi)
+    inverts it exactly. The four test folds cover the dataset, so pi_train is all labels minus the fold's own.
+    On binary data the balancing does not change the order of the scores, so PR AUC and the grid choice of
+    n_estimators are unchanged; multiclass rows stay as stored (there the grid chose on PR AUC).
+    """
+    warnings.filterwarnings("ignore", message="The y_prob values do not sum to one")
+    population = set(pd.read_csv(CALIBRATION_POPULATION).dataset)
+    raw = pd.read_csv("results/calibration_metrics.csv").query("variant == 'raw'").set_index(["model", "dataset"])
+    rows, balanced, folds, ap_shift = [], 0, 0, 0.0
+    for key, label in TABPFN.items():
+        for dataset, e in joblib.load(f"results/ckpt/{key}.joblib").items():
+            if dataset not in population or e["preds"][0].shape[1] != 2:
+                continue
+            total = np.bincount(np.concatenate(e["labels"]), minlength=2)
+            new = []
+            for p, y, params in zip(e["preds"], e["labels"], e["best_params"]):
+                folds += 1
+                if params["balance_probabilities"]:
+                    balanced += 1
+                    pi = total - np.bincount(y, minlength=2)
+                    p = p * pi / (p * pi).sum(axis=1, keepdims=True)
+                new.append(p)
+            y = np.concatenate(e["labels"])
+            old = np.vstack(e["preds"])
+            stored = raw.loc[(label, dataset)]
+            assert all(abs(f(y, old) - stored[m]) < 1e-9 for m, f in CAL.items())
+            ap = max(abs(pr_auc_score(l, a) - pr_auc_score(l, b)) for l, a, b in zip(e["labels"], e["preds"], new))
+            ap_shift = max(ap_shift, ap)
+            rows.append(dict(model=label, dataset=dataset) | {m: f(y, np.vstack(new)) for m, f in CAL.items()})
+    new = pd.DataFrame(rows).set_index(["model", "dataset"])
+    print(f"binary folds with balance_probabilities=True: {balanced} of {folds}; stored raw metrics reproduce to 1e-9; "
+          f"largest PR AUC change of a fold {ap_shift:.1e}")
+    pooled = raw[list(CAL)].copy()
+    pooled.loc[new.index, list(CAL)] = new
+    base = "CatBoost log loss (Optuna)"
+    for scope, frame in (("binary, balancing undone", new), ("pooled: binary undone, multiclass as stored", pooled)):
+        print(f"\n{scope}; vs {base}; paired Wilcoxon over datasets, family of models per metric, Holm")
+        models = [m for m in TOP_TIER if m in frame.index.get_level_values("model")]
+        for metric in CAL:
+            res = {}
+            for m in models:
+                d = frame.loc[m, metric] - raw.loc[base, metric].reindex(frame.loc[m].index)
+                res[(m,)] = (d.mean(), int((d < 0).sum()), len(d), wilcoxon(d).pvalue)
+            adj = holm({k: v[3] for k, v in res.items()})
+            for (m,), (diff, ahead, n, _) in res.items():
+                print(f"  {metric:8s} {m:30s} diff {diff:+.4f}  ahead {ahead:3d} of {n:3d}  Holm {adj[(m,)]:.2g}")
+    new.reset_index().to_csv("results/tabpfn_unbalanced_calibration.csv", index=False)
+    print("\nper-dataset binary metrics with balancing undone: results/tabpfn_unbalanced_calibration.csv")
+
+
+# ---------------------------------------------------------------- small
+
+SIZE_BINS = [0, 200, 500, 1000, np.inf]
+
+
+def small():
+    rows = pd.read_csv("results/datasets.csv").set_index("dataset").n_rows
+    s = pd.read_csv("results/search_inner_all.csv").query("sampler == 'tpe' and trials == 50")
+    g = pd.DataFrame({"search_minus_outer": s.search - s.outer, "fresh_minus_outer": s.fresh - s.outer}).groupby(s.dataset).mean()
+    size = pd.cut(rows.reindex(g.index), SIZE_BINS)
+    print(f"LightGBM, TPE 50 trials, {g.shape[0]} datasets, seeds {sorted(s.seed.unique().tolist())}: "
+          "inner-loop (search) and fresh-split score minus outer score, mean over folds and seeds, by n_rows")
+    print(g.groupby(size, observed=True).agg(["count", "mean", "median"]).round(4).to_string())
+
+    m = pd.read_csv("results/metric_sensitivity.csv")
+    full = m.groupby("dataset").model.nunique()
+    p = m[m.dataset.isin(full[full == full.max()].index)].pivot(index="dataset", columns="model", values="pr_auc")
+    n = rows.reindex(p.index)
+    tabicl, catboost, autogluon = "TabICL (GridSearch)", "CatBoost (Optuna)", "AutoGluon (sec=300)"
+    print(f"\nmetric_sensitivity.csv, {len(p)} datasets scored by all {full.max()} models")
+    gap = p[tabicl] - p[catboost]
+    for lo, hi in [(0, 500), (500, 2000), (2000, np.inf)]:
+        x = gap[(n > lo) & (n <= hi)]
+        print(f"  TabICL - CatBoost, {lo} < n_rows <= {hi}: {len(x)} datasets, mean {x.mean():+.4f}, "
+              f"median {x.median():+.4f}, ahead {(x > 0).sum()}")
+    x = gap[n <= 500]
+    boot = np.random.default_rng(0).choice(x.to_numpy(), (10_000, len(x))).mean(axis=1)
+    print(f"  n_rows <= 500: 95 % bootstrap interval over datasets (10,000 draws, seed 0) "
+          f"{np.percentile(boot, 2.5):+.4f} to {np.percentile(boot, 97.5):+.4f}")
+    small_p = p[n <= 500]
+    ag = small_p[autogluon] - small_p[catboost]
+    print(f"  n_rows <= 500: AutoGluon - CatBoost mean {ag.mean():+.4f}, ahead {(ag > 0).sum()}, behind {(ag < 0).sum()}; "
+          f"TabICL ahead of AutoGluon on {(small_p[tabicl] > small_p[autogluon]).sum()} of {len(small_p)}")
 
 
 # ---------------------------------------------------------------- B
@@ -268,4 +368,4 @@ def b():
 
 
 if __name__ == "__main__":
-    {"a1": a1, "a4": a4, "a5": a5, "b": b}[sys.argv[1]]()
+    {"a1": a1, "a4": a4, "a4u": a4u, "a5": a5, "small": small, "b": b}[sys.argv[1]]()

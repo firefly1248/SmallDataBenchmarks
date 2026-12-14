@@ -1,0 +1,31 @@
+binary folds with balance_probabilities=True: 603 of 624; stored raw metrics reproduce to 1e-9; largest PR AUC change of a fold 2.3e-04
+
+binary, balancing undone; vs CatBoost log loss (Optuna); paired Wilcoxon over datasets, family of models per metric, Holm
+  ece      TabPFN-3 (GridSearch)          diff +0.0053  ahead  22 of  52  Holm 0.27
+  ece      TabPFN-3.5 (GridSearch)        diff +0.0021  ahead  29 of  52  Holm 1
+  ece      TabPFN-3.5-fast (GridSearch)   diff +0.0042  ahead  26 of  52  Holm 1
+  brier    TabPFN-3 (GridSearch)          diff -0.0251  ahead  47 of  52  Holm 5.3e-06
+  brier    TabPFN-3.5 (GridSearch)        diff -0.0325  ahead  44 of  52  Holm 2.4e-06
+  brier    TabPFN-3.5-fast (GridSearch)   diff -0.0293  ahead  46 of  52  Holm 4.6e-06
+  log_loss TabPFN-3 (GridSearch)          diff -0.0342  ahead  45 of  52  Holm 6.8e-06
+  log_loss TabPFN-3.5 (GridSearch)        diff -0.0484  ahead  44 of  52  Holm 2.4e-07
+  log_loss TabPFN-3.5-fast (GridSearch)   diff -0.0422  ahead  46 of  52  Holm 1.3e-06
+
+pooled: binary undone, multiclass as stored; vs CatBoost log loss (Optuna); paired Wilcoxon over datasets, family of models per metric, Holm
+  ece      TabFM (zero-shot)              diff -0.0011  ahead  59 of 108  Holm 0.77
+  ece      TabPFN-3 (GridSearch)          diff +0.0025  ahead  52 of 108  Holm 0.77
+  ece      TabPFN-3.5 (GridSearch)        diff -0.0008  ahead  67 of 108  Holm 0.074
+  ece      TabPFN-3.5-fast (GridSearch)   diff -0.0001  ahead  61 of 108  Holm 0.24
+  ece      TabICL (GridSearch)            diff +0.0027  ahead  43 of 108  Holm 0.093
+  brier    TabFM (zero-shot)              diff -0.0291  ahead  92 of 108  Holm 1.9e-13
+  brier    TabPFN-3 (GridSearch)          diff -0.0208  ahead  89 of 108  Holm 1.6e-10
+  brier    TabPFN-3.5 (GridSearch)        diff -0.0270  ahead  91 of 108  Holm 4.5e-12
+  brier    TabPFN-3.5-fast (GridSearch)   diff -0.0250  ahead  94 of 108  Holm 4.5e-11
+  brier    TabICL (GridSearch)            diff -0.0267  ahead  81 of 108  Holm 4.5e-10
+  log_loss TabFM (zero-shot)              diff -0.0447  ahead  89 of 108  Holm 3.6e-12
+  log_loss TabPFN-3 (GridSearch)          diff -0.0340  ahead  88 of 108  Holm 1.1e-10
+  log_loss TabPFN-3.5 (GridSearch)        diff -0.0472  ahead  93 of 108  Holm 1.6e-13
+  log_loss TabPFN-3.5-fast (GridSearch)   diff -0.0434  ahead  94 of 108  Holm 8.2e-12
+  log_loss TabICL (GridSearch)            diff -0.0406  ahead  74 of 108  Holm 1.8e-06
+
+per-dataset binary metrics with balancing undone: results/tabpfn_unbalanced_calibration.csv
